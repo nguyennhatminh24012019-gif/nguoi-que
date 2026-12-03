@@ -1,4 +1,4 @@
-# Người Que: Đấu Trường
+﻿# Người Que: Đấu Trường
 
 Game đối kháng người que **3D** chạy ngay trên trình duyệt: không cần cài đặt, chơi được trên máy tính lẫn điện thoại. Thể loại "battlegrounds": chọn vũ khí, chọn 4 sức mạnh rồi vào sân đấu hỗn chiến với bot.
 
@@ -6,7 +6,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 - **Tên** và **màu** nhân vật (12 màu có sẵn hoặc tự chọn bất kỳ màu nào)
 - **Vũ khí**: 👊 Nắm Đấm · 🗡️ Kiếm · 🔨 Búa Tạ · 🔱 Giáo · 🔫 Súng · 💣 Bom (đổi trong trận bằng **Q**)
 - **Sức mạnh**, chọn 4 trong 9 (phím 1–4):
-  🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen
+  🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen · 🌋 **Núi Diệt Thế** (núi lửa phá nát map và hạ gục mọi bot, bạn thì không sao; map tự hồi phục sau 25 giây)
 - Số bot đối thủ (0–10) và độ khó (Dễ / Thường / Khó)
 
 ## Trong trận
