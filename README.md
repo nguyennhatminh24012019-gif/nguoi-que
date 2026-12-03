@@ -1,34 +1,38 @@
-# Người Que: Vết Mực Loang
+# Người Que: Đấu Trường
 
-Game đối kháng màn hình ngang (beat 'em up) về người que, chạy ngay trên trình duyệt — chỉ một file `index.html`, không cần cài đặt.
+Game đối kháng người que **3D** chạy ngay trên trình duyệt: không cần cài đặt, chơi được trên máy tính lẫn điện thoại. Thể loại "battlegrounds": chọn vũ khí, chọn 4 sức mạnh rồi vào sân đấu hỗn chiến với bot.
 
-Lấy cảm hứng từ các game người que kinh điển thời Flash (đánh nhau combo, xác văng tứ tung kiểu ragdoll, nét vẽ tay rung rinh), nhưng toàn bộ kịch bản, nhân vật và hình vẽ đều là bản gốc.
+## Sảnh chờ
+- **Tên** và **màu** nhân vật (12 màu có sẵn hoặc tự chọn bất kỳ màu nào)
+- **Vũ khí**: 👊 Nắm Đấm · 🗡️ Kiếm · 🔨 Búa Tạ · 🔱 Giáo · 🔫 Súng · 💣 Bom (đổi trong trận bằng **Q**)
+- **Sức mạnh**, chọn 4 trong 9 (phím 1–4):
+  🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen
+- Số bot đối thủ (0–10) và độ khó (Dễ / Thường / Khó)
 
-## Cốt truyện
-
-Trong cuốn vở nháp của cậu bé Minh, các nét vẽ thức dậy mỗi khi cậu ngủ. Một đêm lọ mực bị đổ, và **Vua Mực** trỗi dậy, muốn nhuộm đen mọi trang giấy và bắt cô bạn **Nét** đi. **Que**, người que đầu tiên Minh vẽ, phải lật qua từng trang để cứu bạn. Rồi cậu phát hiện ra Vua Mực thật ra là ai.
-
-| Chương | Màn | Kẻ thù mới |
-|---|---|---|
-| 1 | Trang 1 — Bãi Tập Nháp | Lính Mực |
-| 2 | Trang 17 — Rừng Bút Chì | Kẻ Ném Mực |
-| 3 | Trang 42 — Thành Phố Kẻ Ô | Gã Khổng Lồ, Kẻ Lướt |
-| 4 | Bìa Sau — Hồ Mực | **Vua Mực** (boss 2 giai đoạn) |
-
-## Cách chơi
+## Trong trận
+- Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
+- Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G**: sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong 12 giây
+- Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
+- Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
 
 | Phím | Hành động |
 |---|---|
-| ← → / A D | Di chuyển |
-| ↑ / W / Space | Nhảy (▼ + nhảy để xuống khỏi bục) |
-| J / Z | Đấm — bấm liên tiếp: đấm → đấm → móc hất tung |
-| K / X | Đá (đánh văng xa, phá giáp) |
-| Shift / I | Lướt né (bất tử trong chốc lát) |
-| L / C | Sóng Mực — tốn 50 mực, xuyên qua mọi kẻ địch |
-| Esc / P | Tạm dừng · M: tắt/bật tiếng |
+| WASD | Di chuyển |
+| Chuột | Xoay camera (bấm vào màn hình để khoá chuột) |
+| Chuột trái | Đánh / bắn / ném bom |
+| Chuột phải hoặc F | Đỡ đòn |
+| Space | Nhảy |
+| Shift | Lướt né |
+| 1 2 3 4 | Sức mạnh |
+| G | Thức tỉnh |
+| Q / R | Đổi vũ khí / nạp đạn |
+| Tab | Bảng điểm |
+| Esc | Tạm dừng |
 
-Trên điện thoại sẽ có nút cảm ứng (nên xoay ngang màn hình). Đánh trúng kẻ địch để nạp mực; combo càng dài điểm càng cao. Tiến trình chương được lưu tự động.
+Trên điện thoại (nên xoay ngang): cần điều khiển bên trái để di chuyển, vuốt màn hình để xoay camera, các nút bên phải để đánh và dùng chiêu.
+
+## Chế độ cốt truyện 2D
+`story.html`: **Vết Mực Loang**, phiêu lưu 4 chương trong cuốn vở nháp, có boss cuối Vua Mực. Mở từ nút trong sảnh.
 
 ## Chạy
-
-Mở `index.html` bằng trình duyệt, hoặc chơi online qua GitHub Pages.
+Mở `index.html` qua một web server bất kỳ hoặc qua GitHub Pages. Game dùng Three.js tải từ CDN nên cần có mạng.
