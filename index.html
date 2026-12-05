@@ -115,7 +115,7 @@ input[type=range]{flex:1;accent-color:#ffd166}
   <div class="sec"><label>Màu nhân vật</label><div id="colors"></div></div>
   <div class="sec"><label>Vũ khí (đổi trong trận bằng Q)</label><div class="grid" id="weapons"></div></div>
   <div class="sec"><label>Sức mạnh — chọn 4 <span id="pcount"></span></label><div class="grid" id="powers"></div></div>
-  <div class="sec"><label>Số đối thủ (bot): <span id="botN"></span></label><div class="row"><input type="range" id="bots" min="0" max="10" step="1"></div></div>
+  <div class="sec"><label>Đối thủ: luôn có 10 bot 🤖</label></div>
   <div class="sec"><label>Độ khó</label><div class="row" id="diffs"></div></div>
   <button id="go">⚔️ VÀO ĐẤU TRƯỜNG</button>
   <a id="storyBtn" href="story.html">📖 Chơi chế độ cốt truyện 2D "Vết Mực Loang"</a>
@@ -196,7 +196,8 @@ const POWERS={
  slam:{name:'Dậm Thiên Thạch',icon:'💥',cd:10,desc:'Nhảy lên, dậm chấn động'},
  heal:{name:'Hồi Phục',icon:'💚',cd:18,desc:'Hồi 45 máu'},
  gravity:{name:'Hố Đen',icon:'🌀',cd:15,desc:'Hút kẻ thù rồi nổ'},
- mountain:{name:'Núi Diệt Thế',icon:'🌋',cd:45,desc:'Núi lửa phá nát map, hạ gục MỌI bot'}
+ mountain:{name:'Núi Diệt Thế',icon:'🌋',cd:45,desc:'Núi lửa phá nát map, hạ gục MỌI bot'},
+ nuke:{name:'Bom Nguyên Tử',icon:'☢️',cd:30,desc:'Thả bom hạ gục ngẫu nhiên 5 bot'}
 };
 const PKEYS=Object.keys(POWERS);
 const COLORS=['#e63946','#f4a261','#ffd166','#06d6a0','#118ab2','#3a86ff','#8338ec','#ff006e','#222222','#f1f1f1','#8d5524','#7cb518'];
@@ -204,6 +205,7 @@ const BOTNAMES=['Tèo','Bé Na','Cú Mèo','Chuột Chũi','Gà Rán','Bánh Bao
 const DIFF={easy:{name:'Dễ',react:.85,block:.05,power:.1,dmg:.35,aim:.15},normal:{name:'Thường',react:.5,block:.16,power:.2,dmg:.55,aim:.09},hard:{name:'Khó',react:.25,block:.38,power:.36,dmg:.8,aim:.045}};
 
 // lựa chọn lưu lại
+const BOT_COUNT=10;
 const CFG=Object.assign({name:'',color:'#3a86ff',weapon:'sword',powers:['fire','shield','blink','fireball'],bots:5,diff:'normal'},JSON.parse(localStorage.getItem('nqdt_cfg')||'{}'));
 function saveCfg(){localStorage.setItem('nqdt_cfg',JSON.stringify(CFG))}
 
@@ -442,7 +444,7 @@ function damage(t,src,dmg,o={}){
 }
 function kill(t,src,icon){
  if(t.dead)return;
- t.dead=true;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
+ t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
  ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();
  addFeed(src,t,icon||'💀');
@@ -573,6 +575,7 @@ function usePower(f,key){
   case'slam':f.vel.y=15;f.vel.x=fw.x*9;f.vel.z=fw.z*9;f.onGround=false;f.slamming=true;f.state='free';SFX.jump();break;
   case'heal':f.healT=2;SFX.heal();break;
   case'mountain':castIt();castMountain(f);break;
+  case'nuke':castIt();castNuke(f);break;
   case'gravity':{castIt();const p=f.pos.clone().addScaledVector(fw,10);if(f.isPlayer||f.target){const ap=f.aimPoint;if(ap.distanceTo(f.pos)<16)p.copy(ap)}
    p.x=clamp(p.x,-A+2,A-2);p.z=clamp(p.z,-A+2,A-2);p.y=groundAt(p.x,p.z,p.y+2)+1.4;
    const g=new THREE.Group();const core=new THREE.Mesh(new THREE.SphereGeometry(.7,16,12),new THREE.MeshBasicMaterial({color:0x10002b}));g.add(core);
@@ -590,6 +593,49 @@ function updateVortices(dt){
  G.vortices=G.vortices.filter(v=>v.t>0);
 }
 // ---------------- NÚI DIỆT THẾ: núi lửa phá map, hạ gục mọi bot (người dùng chiêu không bị gì)
+// ---------------- BOM NGUYÊN TỬ: thả bom xuống 5 bot ngẫu nhiên
+const NUKES=[];
+function castNuke(f){
+ const alive=G.fighters.filter(b=>!b.isPlayer&&!b.dead&&!b.nuked).sort(()=>Math.random()-.5).slice(0,5);
+ if(!alive.length){floatText(f,'Không còn bot nào!','#ffd166',22);return}
+ showCenter('☢️ BOM NGUYÊN TỬ! ☢️',1.8);tone(1500,1.3,'sine',.07,.25);
+ const body=new THREE.MeshStandardMaterial({color:0x4b5320,metalness:.4,roughness:.5}),stripe=new THREE.MeshStandardMaterial({color:0xffd000}),dark=new THREE.MeshStandardMaterial({color:0x222});
+ alive.forEach((b,i)=>{
+  b.nuked=true;
+  const g=new THREE.Group();
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,3,16),body);c.castShadow=true;g.add(c);
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(.7,16,10,0,Math.PI*2,0,Math.PI/2),body);nose.rotation.x=Math.PI;nose.position.y=-1.5;g.add(nose);
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.35,16),stripe);st.position.y=-.4;g.add(st);
+  for(let k=0;k<4;k++){const fin=new THREE.Mesh(new THREE.BoxGeometry(.08,1,1.1),dark);fin.position.y=1.6;fin.rotation.y=k*Math.PI/2;fin.translateZ(.6);g.add(fin)}
+  g.position.set(b.pos.x,80,b.pos.z);scene.add(g);
+  NUKES.push({g,target:b,owner:f,t:-i*.18,pos:b.pos.clone()});
+ });
+}
+function updateNukes(dt){
+ for(const n of NUKES){
+  n.t+=dt;if(n.t<0)continue;
+  if(!n.target.dead)n.pos.copy(n.target.pos);
+  const T=1.4,k=Math.min(1,n.t/T);
+  n.g.position.set(n.g.position.x+(n.pos.x-n.g.position.x)*Math.min(1,dt*6),n.pos.y+80*(1-k*k),n.g.position.z+(n.pos.z-n.g.position.z)*Math.min(1,dt*6));
+  n.g.rotation.y+=dt*4;
+  if(Math.random()<.6)fx({pos:n.g.position.clone().add(new V3(0,1.8,0)),vel:new V3(rand(-.5,.5),2,rand(-.5,.5)),color:0xbbbbbb,size:.4,grow:1,life:.6,op:.5});
+  if(k>=1){
+   n.done=true;scene.remove(n.g);const p=n.pos.clone();
+   // nấm mây nguyên tử
+   fx({pos:p.clone().add(new V3(0,1,0)),color:0xffffff,size:1,grow:40,life:.25,add:1});
+   fx({pos:p.clone().add(new V3(0,1,0)),color:0xffa000,size:1,grow:16,life:.6,add:1});
+   ring(p,22,0xffe0a0,.7,30);ring(p,12,0xff6a00,.5,24);
+   for(let i=0;i<10;i++)fx({pos:p.clone().add(new V3(rand(-.8,.8),i*1.4,rand(-.8,.8))),vel:new V3(0,rand(2,4),0),color:i<4?0xff6a00:0x8a7a6a,size:1.4,grow:.6,life:2.8,op:.85});
+   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;fx({pos:p.clone().add(new V3(Math.cos(a)*2,15,Math.sin(a)*2)),vel:new V3(Math.cos(a)*3,rand(2,4),Math.sin(a)*3),color:pick([0xff7a00,0xff4500,0x9a8878,0x6d6050]),size:2.5,grow:2.2,life:3,op:.85})}
+   fx({pos:p.clone().add(new V3(0,16,0)),vel:new V3(0,3,0),color:0xffb347,size:3,grow:3.5,life:2.6,op:.9,add:1});
+   burst(p.clone().add(new V3(0,.5,0)),30,0xff8c00,22,.4,.8,10);
+   flash(.85);G.shake=Math.max(G.shake,distShake(p,1.1)+.3);SFX.boom(0);setTimeout(()=>SFX.boom(0),180);
+   const b=n.target;b.nuked=false;
+   if(!b.dead){b.invulnT=0;b.shieldT=0;b.frozenT=0;b.lastHitDir=new V3(rand(-1,1),0,rand(-1,1)).normalize();kill(b,n.owner,'☢️')}
+  }
+ }
+ for(let i=NUKES.length-1;i>=0;i--)if(NUKES[i].done)NUKES.splice(i,1);
+}
 let MT=null;const CRACKS=[];
 function castMountain(f){
  if(MT&&MT.t<10)return;if(MT){scene.remove(MT.g);MT=null}
@@ -848,7 +894,6 @@ function buildLobby(){
  for(const k of PKEYS){const P=POWERS[k],i=CFG.powers.indexOf(k);const c=document.createElement('div');c.className='card'+(i>=0?' on':'');c.innerHTML=`${i>=0?`<span class="slot">${i+1}</span>`:''}<div class="ic">${P.icon}</div><div class="nm">${P.name}</div><div class="ds">${P.desc}<br>Không hồi chiêu</div>`;
   c.onclick=()=>{if(i>=0)CFG.powers.splice(i,1);else{if(CFG.powers.length>=4)CFG.powers.shift();CFG.powers.push(k)}saveCfg();buildLobby();SFX.click()};ps.appendChild(c)}
  $('#pcount').textContent=`(${CFG.powers.length}/4 — số trên thẻ là phím)`;
- $('#bots').value=CFG.bots;$('#botN').textContent=CFG.bots;$('#bots').oninput=e=>{CFG.bots=+e.target.value;$('#botN').textContent=CFG.bots;saveCfg()};
  const ds=$('#diffs');ds.innerHTML='';for(const k in DIFF){const d=document.createElement('div');d.className='pill'+(k===CFG.diff?' on':'');d.textContent=DIFF[k].name;d.onclick=()=>{CFG.diff=k;saveCfg();buildLobby();SFX.click()};ds.appendChild(d)}
 }
 function refreshPreview(){if(preview)preview.dispose();preview=new Fighter({name:'',color:CFG.color,weapon:CFG.weapon,powers:[]});preview.pos.set(0,3.4,0);preview.model.root.position.copy(preview.pos)}
@@ -861,19 +906,19 @@ function startGame(){
  player=new Fighter({name,color:CFG.color,weapon:CFG.weapon,powers:CFG.powers,isPlayer:true});player.maxHp=player.hp=150;
  G.fighters=[player];
  const names=[...BOTNAMES].sort(()=>Math.random()-.5);
- for(let i=0;i<CFG.bots;i++){const pw=PKEYS.filter(k=>k!=='mountain').sort(()=>Math.random()-.5).slice(0,4);G.fighters.push(new Fighter({name:names[i%names.length],color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw}))}
+ for(let i=0;i<BOT_COUNT;i++){const pw=PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);G.fighters.push(new Fighter({name:names[i%names.length],color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw}))}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
  camYaw=player.yaw;camPitch=.25;
  $('#lobby').classList.add('hide');$('#hud').classList.remove('hide');if(isTouch)$('#touch').classList.remove('hide');
  buildSkillHud();buildWeaponHud();
  camera.clearViewOffset();for(const k in once)once[k]=false;
- G.state='play';showCenter('CHIẾN THÔI!'+(CFG.bots?'':'<small>Không có bot — tập luyện tự do</small>'),2);
+ G.state='play';showCenter('CHIẾN THÔI!<small>10 bot đang chờ bạn</small>',2);
  if(!isTouch)lockPtr();
 }
 function toLobby(){
  for(const f of G.fighters)f.dispose();G.fighters=[];player=null;
  for(const p of G.projs)scene.remove(p.mesh);G.projs=[];for(const v of G.vortices)scene.remove(v.g);G.vortices=[];
- if(MT){scene.remove(MT.g);MT=null}restoreMap();if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
+ if(MT){scene.remove(MT.g);MT=null}restoreMap();for(const n of NUKES)scene.remove(n.g);NUKES.length=0;if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
  if(G.dmgs){G.dmgs.forEach(d=>d.el.remove());G.dmgs=[]}
  $('#feed').innerHTML='';$('#hud').classList.add('hide');$('#touch').classList.add('hide');$('#pause').classList.add('hide');
  $('#lobby').classList.remove('hide');G.state='lobby';if(document.pointerLockElement)document.exitPointerLock();refreshPreview();
@@ -916,22 +961,23 @@ function loop(){
   camera.position.set(Math.sin(G.time*.15)*1.5,5.1,innerWidth<700?9:7.2);camera.lookAt(0,4.4,0);
   updateFx(dt);renderer.render(scene,camera);return;
  }
- if(G.state==='play'){
+ if(G.state==='play')playStep(dt);
+ renderer.render(scene,camera);
+}
+function playStep(dt){
   if(G.slow>0){G.slow-=dt;dt*=.15}
   G.time+=dt;
   const pin=playerInput();
   updateCamera(dt);updateAim();
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
-  updateProjs(dt);updateVortices(dt);updateMountain(dt);updateFx(dt);
+  updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateFx(dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
   G.shake=Math.max(0,G.shake-dt*1.8);
   updateCamera(0);updateHud(dt);
   if(press('Escape')&&isTouch)setPause(true);
   for(const k in once)if(!k.startsWith('T'))once[k]=false;
- }
- renderer.render(scene,camera);
 }
-window.__dbg={G,get player(){return player},usePower,primary,setWeapon,startGame};
+window.__dbg={G,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderer.render(scene,camera)}};
 loop();
 </script>
 </body>

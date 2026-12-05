@@ -5,9 +5,9 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 ## Sảnh chờ
 - **Tên** và **màu** nhân vật (12 màu có sẵn hoặc tự chọn bất kỳ màu nào)
 - **Vũ khí**: 👊 Nắm Đấm · 🗡️ Kiếm · 🔨 Búa Tạ · 🔱 Giáo · 🔫 Súng · 💣 Bom (đổi trong trận bằng **Q**)
-- **Sức mạnh**, chọn 4 trong 10 (phím 1–4), **không có thời gian hồi chiêu**: bấm lúc nào dùng lúc đó:
-  🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen · 🌋 **Núi Diệt Thế** (núi lửa phá nát map và hạ gục mọi bot, bạn thì không sao; map tự hồi phục sau 25 giây)
-- Số bot đối thủ (0–10) và độ khó (Dễ / Thường / Khó)
+- **Sức mạnh**, chọn 4 trong 11 (phím 1–4), **không có thời gian hồi chiêu**: bấm lúc nào dùng lúc đó:
+  🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen · 🌋 **Núi Diệt Thế** (núi lửa phá nát map và hạ gục mọi bot, bạn thì không sao; map tự hồi phục sau 25 giây) · ☢️ **Bom Nguyên Tử** (thả bom xuống 5 bot ngẫu nhiên, mỗi quả nổ thành nấm mây và hạ gục bot đó)
+- Luôn có **10 bot** đối thủ; chọn độ khó (Dễ / Thường / Khó)
 
 ## Trong trận
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
