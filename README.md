@@ -24,7 +24,7 @@ Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol h
 
 ## Trong trận
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
-- Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **10 phút** (bot chỉ 12 giây)
+- Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **10 phút** (bot không thức tỉnh được)
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
 - Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
 

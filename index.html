@@ -966,7 +966,7 @@ function botInput(b,dt){
    ws_rock:dd>5&&dd<28&&facing,ws_crush:dd<20&&facing,ws_storm:dd<5,ws_meteor:dd>6&&dd<26&&facing,godly_flurry:dd<3.4&&facing,godly_punch:dd<4.5&&facing,godly_shove:dd<7&&facing,godly_upper:dd<3.4&&facing,
    ecl_blink:dd>5&&dd<22,ecl_shuriken:dd>5&&dd<28&&facing,ecl_slash:dd>4&&dd<12&&facing,ecl_eclipse:dd<7,dark_wave:dd<16&&facing,dark_whirl:dd>5&&dd<15&&facing,dark_tentacle:dd<8};
   const avail=b.powers.map((p,i)=>[p,i]).filter(([p])=>b.cds[p]<=0&&ok[p]);if(avail.length)inp.power=pick(avail)[1]}}
- if(b.ult>=100&&dd<12)inp.awaken=true;
+ 
  // kẹt thì nhảy
  const sp=Math.hypot(b.vel.x,b.vel.z);if(Math.abs(mv)>0&&sp<1.2&&b.onGround)ai.stuckT+=dt;else ai.stuckT=0;
  if(ai.stuckT>.4||(t.pos.y-b.pos.y>1.5&&dd<6&&Math.random()<dt*2)){inp.jump=true;ai.stuckT=0}
