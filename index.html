@@ -235,7 +235,7 @@ const POWERS={
  dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
  dark_say:{ch:1,name:'Nói',icon:'🕳️',cd:40,desc:'Bầu trời hiện chữ rồi hố đen to hơn cả map nuốt chửng'},
  dark_fling:{ch:1,name:'Fling',icon:'🚀',cd:14,desc:'Tự bay lên trời, chọn 1 bot rồi clutch rơi xuống snipe nó'},
- dark_tasr:{ch:1,name:'Tasr',icon:'🔫',cd:18,desc:'Khẩu AK-47 trên trời bắn hạ bot'}
+ dark_grab:{ch:1,name:'Water Flow Grab',icon:'💧',cd:20,desc:'Tóm bot từ xa, kéo chạy quanh map để lại dòng nước rồi ném đập bot khác'}
 };
 const PKEYS=Object.keys(POWERS).filter(k=>!POWERS[k].ch);
 const CHARS={
@@ -243,7 +243,7 @@ const CHARS={
  wild:{name:'Wild Spoken',icon:'🟢',desc:'Siêu năng lực tâm linh, điều khiển đá',moves:['ws_rock','ws_crush','ws_storm','ws_meteor']},
  godly:{name:'The Godly Estravol',icon:'👊',desc:'Anh hùng nắm đấm, mạnh thuần tuý',moves:['godly_flurry','godly_punch','godly_shove','godly_upper']},
  eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']},
- dark:{name:'The Dark Sea',icon:'🌊',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_tasr'],unlock:2}
+ dark:{name:'The Dark Sea',icon:'🌊',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_grab'],unlock:2}
 };
 const CKEYS=Object.keys(CHARS);
 const ECL_MOVES=['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']; // bot dùng bộ chiêu ninja thường, không dùng chiêu huỷ diệt
@@ -461,7 +461,7 @@ function ragdoll(f,dir){
 const DIFFNOW=()=>DIFF[G.diff];
 function damage(t,src,dmg,o={}){
  if(t.dead||t.invulnT>0)return false;
- if(t.isPlayer&&t.awakenT>0){t.hp=t.maxHp;burst(t.center(),5,0xffd166,5,.1,.25,0);if(Math.random()<.3)floatText(t,'∞','#ffd166',26);return false}
+ if(t.isPlayer&&t.awakenT>0){t.hp=t.awkCost?t.maxHp*.5:t.maxHp;burst(t.center(),5,0xffd166,5,.1,.25,0);if(Math.random()<.3)floatText(t,'∞','#ffd166',26);return false}
  const tc=t.center(),dP=t===player?null:(player?player.pos.distanceTo(t.pos):null);
  if(t.shieldT>0){burst(tc,6,0x7df9ff,5,.1,.3,0);SFX.block(dP);return false}
  if(src&&!src.isPlayer)dmg*=DIFFNOW().dmg;
@@ -500,7 +500,7 @@ function blood(t){ // máu bắn tung toé và vũng máu trên sân khi bị h�
 }
 function kill(t,src,icon){
  if(t.dead)return;
- if(t.isPlayer&&t.awakenT>0){t.hp=t.maxHp;floatText(t,'∞','#ffd166',30);return} // thức tỉnh = bất tử
+ if(t.isPlayer&&t.awakenT>0){t.hp=t.awkCost?t.maxHp*.5:t.maxHp;floatText(t,'∞','#ffd166',30);return} // thức tỉnh = bất tử
  t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
  ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();blood(t);
@@ -625,7 +625,7 @@ function awaken(f){
   const vs=G.fighters.filter(t=>t!==f&&!t.dead&&!t.nuked).sort((a,b)=>Math.atan2(a.pos.z,a.pos.x)-Math.atan2(b.pos.z,b.pos.x)),STEP=.32,T0=.6;
   f.awkDur=T0+vs.length*STEP+1.9;f.awkAnim=f.awkDur;f.stateT=f.awkDur;f.invulnT=Math.max(f.invulnT,f.awkDur+.3);
   if(f.weapon!=='sword'){f.awkRestore=f.weapon;setWeapon(f,'sword')}
-  f.awkCost=true;
+  f.awkCost=true;f.hp=f.maxHp*.5;
   showCenter('🗡️ CHẠY QUANH MAP CHÉM HẾT BOT ☢️',f.awkDur);tone(1500,1.3,'sine',.07,.25);
   const spots=[];
   vs.forEach((t,i)=>later(T0+i*STEP,()=>{if(f.dead)return;
@@ -647,7 +647,7 @@ function awaken(f){
   aoe(f,f.center(),5.5,6,16,7,false,'✨',[f],{unblockable:true});SFX.boom(dist(f));G.shake=Math.max(G.shake,distShake(f.pos,.9));if(f.isPlayer)flash(.7)});
  if(f.isPlayer&&!godly&&!dark){G.slow=.5;showCenter('✨ THỨC TỈNH ✨',AWK_T+.4)}else floatText(f,'THỨC TỈNH!','#ffd166',26);
 }
-function endAwakenFx(f){if(f.awkRestore){setWeapon(f,f.awkRestore);f.awkRestore=null}if(f.awkCost){f.awkCost=false;f.hp=Math.min(f.hp,f.maxHp*.5)}}
+function endAwakenFx(f){if(f.awkRestore){setWeapon(f,f.awkRestore);f.awkRestore=null}f.awkCost=false}
 function awakenAnim(f,dt){ // hiệu ứng trong lúc biến hình: cột sáng, tia xoáy hút vào, thân phát sáng
  f.awkAnim-=dt;const D=f.awkDur||AWK_T,k=1-f.awkAnim/D,col=new THREE.Color(f.color).getHex();
  if(f.char==='godly'){const e=Math.min(1,k*1.25);f.model.root.scale.setScalar(1+e*3.2);
@@ -748,7 +748,7 @@ function usePower(f,key){
     if(f.isPlayer)showCenter('🎯 SNIPE '+t.name.toUpperCase()+'!',1.2);SFX.zap();
     for(let i=0;i<12;i++)fx({pos:t.pos.clone().add(new V3(rand(-.4,.4),i*3.5,rand(-.4,.4))),color:0xffffff,size:.2,life:.6,add:1,vel:new V3(0,-30,0)})});
    break}
-  case'dark_tasr':{castIt();AK.t=Math.max(AK.t,0)+7;AK.owner=f;AK.fire=0;showCenter('🔫 TASR!',1.2);SFX.zap();if(!AK.g)makeAK();AK.g.visible=true;break}
+  case'dark_grab':{if(GR||!startGrab(f)){f.cds[key]=0;return false}castIt();break}
  }
  if(f.isPlayer)return true;floatText(f,P.icon+' '+P.name,'#fff',16);return true;
 }
@@ -832,6 +832,58 @@ function updateAK(dt){if(!AK.g)return;if(AK.t<=0){AK.g.visible=false;return}
   beam(muz,tc.clone().add(new V3(rand(-.3,.3),rand(-.4,.4),rand(-.3,.3))),0xffe08a,.09,.08);fx({pos:muz,color:0xfff2b0,size:.8,life:.06,add:1});
   noise(.05,.12*vol(dist(t)),2500);burst(tc,2,0xffd166,5,.08,.2,8);
   t.invulnT=0;damage(t,o,6,{noStun:false,kb:new V3(dir.x,0,dir.z).normalize().multiplyScalar(1.5),icon:'🔫',unblockable:true,color:0xffe08a})}
+}
+// ---------------- WATERFALL / WATER FLOW GRAB
+let GR=null;const TRAIL=[];
+function startGrab(f){
+ const ap=f.isPlayer?f.aimPoint:f.pos;
+ const vs=G.fighters.filter(t=>t!==f&&!t.dead&&!t.nuked).sort((a,b)=>a.pos.distanceTo(ap)-b.pos.distanceTo(ap));
+ if(!vs.length)return false;
+ const t=vs[0],pts=[],a0=rand(0,Math.PI*2);for(let i=0;i<6;i++){const a=a0+i*1.05,r=rand(22,48);pts.push(new V3(clamp(Math.cos(a)*r,-A+3,A-3),0,clamp(Math.sin(a)*r,-A+3,A-3)))}
+ GR={f,t,ph:0,T:0,path:pts,pi:0,trailT:0,tickT:0,t2:null};
+ f.state='cast';f.stateT=30;f.invulnT=Math.max(f.invulnT,12);t.invulnT=0;t.shieldT=0;t.frozenT=0;
+ if(f.isPlayer)showCenter('💧 WATERFALL GRAB!',1.4);else floatText(f,'GRAB!','#7df9ff',24);SFX.heavy(0);noise(.8,.25,700);
+ return true}
+function endGrab(){if(!GR)return;const f=GR.f;if(!f.dead&&f.state==='cast'){f.state='free';f.stateT=0}GR=null}
+function grabHold(f,t){const fw=new V3(Math.sin(f.yaw),0,Math.cos(f.yaw));t.pos.set(f.pos.x+fw.x*1.9,f.pos.y+.7,f.pos.z+fw.z*1.9);t.vel.set(0,0,0);t.state='hurt';t.stateT=.3;t.onGround=false;t.slamming=false}
+function updateGrab(dt){
+ for(let i=TRAIL.length-1;i>=0;i--){TRAIL[i].t-=dt;if(TRAIL[i].t<=0)TRAIL.splice(i,1)}
+ if(!GR)return;const g=GR,f=g.f,t=g.t;g.T+=dt;
+ if(f.dead){if(!t.dead){t.state='free'}endGrab();return}
+ f.vel.set(0,0,0);
+ if(g.ph<2&&t.dead){endGrab();return}
+ if(g.ph===0){ // tóm từ xa, kéo bot về chỗ mình
+  beam(f.center(),t.center(),0x48cae4,.1,.22);t.vel.set(0,0,0);t.state='hurt';t.stateT=.3;
+  const tgt=new V3(f.pos.x+Math.sin(f.yaw)*1.9,f.pos.y+.7,f.pos.z+Math.cos(f.yaw)*1.9);t.pos.lerp(tgt,Math.min(1,dt*9));
+  if(g.T>.55){g.ph=1;g.T=0;ring(f.pos,5,0x48cae4,.4);burst(t.center(),20,0x90e0ef,9,.15,.5,6)}
+ }else if(g.ph===1){ // chạy quanh map, để lại dòng nước
+  const wp=g.path[g.pi];if(!wp){g.ph=2;g.T=0;return}
+  const dx=wp.x-f.pos.x,dz=wp.z-f.pos.z,L=Math.hypot(dx,dz);
+  if(L<2.5||g.T>3.4){g.pi++;if(g.T>3.4){g.ph=2;g.T=0}}else{
+   f.yaw=Math.atan2(dx,dz);const sp=26*dt,nx=f.pos.x+dx/L*sp,nz=f.pos.z+dz/L*sp;
+   if(!blockedAt(nx,nz,f.pos.y)){f.pos.x=nx;f.pos.z=nz;f.pos.y=groundAt(nx,nz,f.pos.y+1)}else g.pi++}
+  f.model.root.rotation.y=f.yaw;grabHold(f,t);
+  g.trailT-=dt;if(g.trailT<=0){g.trailT=.05;TRAIL.push({x:f.pos.x,z:f.pos.z,t:3});const sz=rand(1.8,2.8);
+   fx({pos:new V3(f.pos.x,f.pos.y+.05,f.pos.z),sc:new V3(sz,.04,sz),color:0x48cae4,life:3,op:.55});
+   burst(f.pos.clone().add(new V3(0,.3,0)),3,0xcaf0f8,5,.15,.4,10)}
+  g.tickT-=dt;if(g.tickT<=0){g.tickT=.3;for(const o of G.fighters){if(o===f||o===t||o.dead)continue;for(const q of TRAIL){if(Math.hypot(o.pos.x-q.x,o.pos.z-q.z)<2.2){damage(o,f,22,{kb:new V3(rand(-2,2),4,rand(-2,2)),icon:'💧',unblockable:true,color:0x48cae4});break}}}}
+ }else if(g.ph===2){ // chọn bot khác rồi ném bot đang cầm đập vào nó
+  const vs=G.fighters.filter(o=>o!==f&&o!==t&&!o.dead).sort((a,b)=>a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos));
+  g.t2=vs[0]||null;grabHold(f,t);
+  const dir=g.t2?new V3(g.t2.pos.x-t.pos.x,0,g.t2.pos.z-t.pos.z):new V3(Math.sin(f.yaw),0,Math.cos(f.yaw));
+  const d0=Math.max(1,dir.length());dir.normalize();f.yaw=Math.atan2(dir.x,dir.z);
+  t.state='down';t.stateT=1.4;t.vel.set(dir.x*50,g.t2?Math.min(14,d0*.2):10,dir.z*50);t.onGround=false;SFX.heavy(0);if(f.isPlayer)showCenter('🎯 ĐẬP!',1);
+  g.ph=3;g.T=0;
+ }else{ // bot bay: trúng bot khác hoặc chạm đất thì nổ
+  const t2=g.t2;beam(t.center(),t.center().sub(t.vel.clone().multiplyScalar(.06)),0x90e0ef,.12,.4);
+  const hit=t2&&!t2.dead&&t.center().distanceTo(t2.center())<2.6;
+  if(hit||(g.T>.25&&t.onGround)||g.T>1.4){
+   const p=t.pos.clone();ring(p,9,0x48cae4,.5);ring(p,5,0xffffff,.3);burst(p.clone().add(new V3(0,1,0)),40,0x90e0ef,14,.2,.7,10);G.shake=Math.max(G.shake,distShake(p,.8));SFX.boom(dist(t));
+   t.invulnT=0;t.shieldT=0;damage(t,f,hit?450:250,{heavy:true,unblockable:true,icon:'💧',kb:new V3(0,6,0)});
+   if(hit){t2.invulnT=0;t2.shieldT=0;damage(t2,f,450,{heavy:true,unblockable:true,icon:'💧',kb:new V3(t.vel.x*.3,10,t.vel.z*.3)})}
+   aoe(f,p,6,60,12,8,true,'💧',[f,t,t2].filter(Boolean),{unblockable:true});
+   endGrab()}
+ }
 }
 function updateVortices(dt){
  for(const v of G.vortices){v.t-=dt;v.tick-=dt;v.tor.rotation.z+=dt*8;v.tor.scale.setScalar(1+Math.sin(G.time*12)*.15);
@@ -959,7 +1011,7 @@ function updateFighter(f,inp,dt){
  if(f.reloadT>0){f.reloadT-=dt;if(f.reloadT<=0){f.ammo=WEAPONS.gun.ammo;f.reloadT=0}}
  // hiệu ứng duy trì
  if(f.shieldT>0){f.shieldT-=dt;f.model.shield.visible=true;f.model.shield.scale.setScalar(1+Math.sin(G.time*10)*.04);f.model.shield.material.opacity=f.shieldT<1?.28*((G.time*10|0)%2):.28}else f.model.shield.visible=false;
- if(f.isPlayer&&f.hp<f.maxHp&&G.time-(f.lastHurt||0)>4)f.hp=Math.min(f.maxHp,f.hp+7*dt);
+ if(f.isPlayer&&f.hp<f.maxHp&&G.time-(f.lastHurt||0)>4)f.hp=Math.min(f.awkCost?f.maxHp*.5:f.maxHp,f.hp+7*dt);
  if(f.healT>0){f.healT-=dt;f.hp=Math.min(f.maxHp,f.hp+22.5*dt);if(Math.random()<.5)fx({pos:f.pos.clone().add(new V3(rand(-.7,.7),rand(0,2),rand(-.7,.7))),vel:new V3(0,2,0),color:0x52ff7a,size:.12,life:.6,add:1})}
  if(f.fireT>0){f.fireT-=dt;f.fireTick-=dt;
   for(let i=0;i<3;i++){const a=rand(0,Math.PI*2),r=rand(1.8,3.2);fx({pos:f.pos.clone().add(new V3(Math.cos(a)*r,rand(.1,.6),Math.sin(a)*r)),vel:new V3(0,rand(2,4),0),color:pick([0xff5400,0xff8800,0xff2200]),size:rand(.14,.26),grow:-.35,life:.45,add:1})}
@@ -1182,7 +1234,7 @@ function startGame(){
 function toLobby(){
  for(const f of G.fighters)f.dispose();G.fighters=[];player=null;
  for(const p of G.projs)scene.remove(p.mesh);G.projs=[];for(const v of G.vortices)scene.remove(v.g);G.vortices=[];
- if(MT){scene.remove(MT.g);MT=null}restoreMap();for(const n of NUKES)scene.remove(n.g);NUKES.length=0;if(BH){scene.remove(BH.g);BH=null}AK.t=0;if(AK.g)AK.g.visible=false;G.meteorT=0;if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
+ if(MT){scene.remove(MT.g);MT=null}restoreMap();for(const n of NUKES)scene.remove(n.g);NUKES.length=0;if(BH){scene.remove(BH.g);BH=null}AK.t=0;if(AK.g)AK.g.visible=false;G.meteorT=0;GR=null;TRAIL.length=0;if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
  G.timers=[];if(FLOOD){scene.remove(FLOOD.m);FLOOD=null}G.darkT=0;darkK=0;SKY.setHex(0x9fd3ff);updateSky(0);
  if(G.dmgs){G.dmgs.forEach(d=>d.el.remove());G.dmgs=[]}
  $('#feed').innerHTML='';$('#hud').classList.add('hide');$('#touch').classList.add('hide');$('#pause').classList.add('hide');
@@ -1252,7 +1304,7 @@ function playStep(dt){
   const pin=playerInput();
   updateCamera(dt);updateAim();
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
-  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateFlood(dt);updateSky(dt);updateFx(dt);
+  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFlood(dt);updateSky(dt);updateFx(dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
   G.shake=Math.max(0,G.shake-dt*1.8);
   updateCamera(0);updateHud(dt);
