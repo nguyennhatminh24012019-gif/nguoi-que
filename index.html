@@ -232,10 +232,10 @@ const POWERS={
  ecl_shuriken:{ch:1,name:'Phi Tiêu Nổ',icon:'✴️',cd:5,desc:'Phóng 3 phi tiêu phát nổ'},
  ecl_slash:{ch:1,name:'Trảm Ảnh',icon:'🗡️',cd:8,desc:'Lướt xuyên qua, chém nhiều nhát'},
  ecl_eclipse:{ch:1,name:'Nhật Thực',icon:'🌑',cd:22,desc:'Trời tối sầm, chém mọi kẻ quanh mình'},
- dark_wave:{ch:1,name:'Sóng Thần',icon:'🌊',cd:7,desc:'Bức tường nước cuốn phăng kẻ thù'},
- dark_whirl:{ch:1,name:'Xoáy Nước',icon:'🌀',cd:12,desc:'Xoáy nước hút kẻ thù rồi nổ'},
- dark_tentacle:{ch:1,name:'Xúc Tu Vực Sâu',icon:'🦑',cd:10,desc:'Xúc tu trồi lên hất văng kẻ quanh bạn'},
- dark_flood:{ch:1,name:'Đại Hồng Thuỷ',icon:'🌊',cd:25,desc:'Nhấn chìm đấu trường, chỉ địch bị thương'}
+ dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
+ dark_say:{ch:1,name:'Nói',icon:'🕳️',cd:40,desc:'Bầu trời hiện chữ rồi hố đen to hơn cả map nuốt chửng'},
+ dark_fling:{ch:1,name:'Fling',icon:'🚀',cd:14,desc:'Tự bay lên trời, chọn 1 bot rồi clutch rơi xuống snipe nó'},
+ dark_tasr:{ch:1,name:'Tasr',icon:'🔫',cd:18,desc:'Khẩu AK-47 trên trời bắn hạ bot'}
 };
 const PKEYS=Object.keys(POWERS).filter(k=>!POWERS[k].ch);
 const CHARS={
@@ -243,7 +243,7 @@ const CHARS={
  wild:{name:'Wild Spoken',icon:'🟢',desc:'Siêu năng lực tâm linh, điều khiển đá',moves:['ws_rock','ws_crush','ws_storm','ws_meteor']},
  godly:{name:'The Godly Estravol',icon:'👊',desc:'Anh hùng nắm đấm, mạnh thuần tuý',moves:['godly_flurry','godly_punch','godly_shove','godly_upper']},
  eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']},
- dark:{name:'The Dark Sea',icon:'🌊',desc:'Chúa tể biển sâu',moves:['dark_wave','dark_whirl','dark_tentacle','dark_flood'],unlock:2}
+ dark:{name:'The Dark Sea',icon:'🌊',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_tasr'],unlock:2}
 };
 const CKEYS=Object.keys(CHARS);
 const totalKills=()=>+(localStorage.getItem('nqdt_kills')||0);
@@ -405,7 +405,7 @@ class Fighter{
  constructor(o){
   Object.assign(this,{id:UID++,name:o.name,color:o.color,isPlayer:!!o.isPlayer,powers:o.powers.slice(),pos:new V3(),vel:new V3(),yaw:0,hp:100,maxHp:100,ult:0,
    state:'free',stateT:0,atkT:0,atkDur:1,combo:0,lastAtkEnd:-9,hitDone:true,onGround:true,moving:false,walkPhase:0,animT:Math.random()*9,
-   cds:{},fireT:0,fireTick:0,shieldT:0,healT:0,awakenT:0,awkAnim:0,undyCd:0,frozenT:0,invulnT:0,flashT:0,dashCd:0,fireCd:0,reloadT:0,ammo:0,slamming:false,
+   cds:{},fireT:0,fireTick:0,shieldT:0,healT:0,awakenT:0,awkAnim:0,flingT:0,flingTarget:null,frozenT:0,invulnT:0,flashT:0,dashCd:0,fireCd:0,reloadT:0,ammo:0,slamming:false,
    kills:0,deaths:0,dead:false,respawnT:0,aimPoint:new V3(),aimPitch:0,pose:mk({}),ai:{retarget:0,strafe:1,strafeT:0,engage:0,blockT:0,powT:1,stuckT:0,lastSeenAtk:-1},atkId:0});
   this.model=makeModel(o.color);this.baseColor=new THREE.Color(o.color);
   setWeapon(this,o.weapon);
@@ -492,7 +492,6 @@ function damage(t,src,dmg,o={}){
 }
 function kill(t,src,icon){
  if(t.dead)return;
- if(t.char==='dark'&&(t.undyCd||0)<=0&&!t.nuked&&t.hp<=0){undying(t);return}
  t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
  ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();
@@ -501,14 +500,6 @@ function kill(t,src,icon){
  if(src&&src.isPlayer)showCenter('HẠ GỤC '+t.name.toUpperCase()+'!',1.4);
  if(src&&src.isPlayer&&src!==t){const n=totalKills()+1;localStorage.setItem('nqdt_kills',n);
   for(const k of CKEYS){const u=CHARS[k].unlock;if(u&&n===u){showCenter('🔓 ĐÃ MỞ KHOÁ '+CHARS[k].name.toUpperCase()+'!<small>Bấm C (hoặc nút 👤 góc trái) để chọn</small>',3.5);SFX.shield();updateCharBtn()}}}
-}
-const UNDY_CD=30;
-function undying(t){ // The Dark Sea: sức mạnh Anh Hùng Bất Tử, không chết khi bị đánh gục
- t.undyCd=UNDY_CD;t.hp=t.maxHp*.5;t.invulnT=2.2;t.frozenT=0;t.state='cast';t.stateT=.8;t.vel.set(0,0,0);t.slamming=false;t.model.ice.visible=false;
- const c=t.center();ring(t.pos,9,0x1d8fd8,.7);ring(t.pos,6,0x7df9ff,.5);burst(c,40,0x2aa9ff,12,.2,.8,4);
- for(const o of G.fighters){if(o===t||o.dead)continue;const d=new V3(o.pos.x-t.pos.x,0,o.pos.z-t.pos.z),L=d.length();if(L<7){d.normalize();o.vel.x=d.x*16;o.vel.z=d.z*16;o.vel.y=7;o.onGround=false;o.state='down';o.stateT=.8}}
- G.shake=Math.max(G.shake,distShake(t.pos,.8));SFX.boom(dist(t));
- if(t.isPlayer){showCenter('🌊 BẤT TỬ!<small>Anh Hùng Bất Tử: không thể bị hạ, hồi 50% máu (hồi lại sau '+UNDY_CD+'s)</small>',2.2);flash(.6)}else floatText(t,'BẤT TỬ!','#7df9ff',28);
 }
 function meleeHit(f){
  const W=WEAPONS[f.weapon],last=f.combo===W.combo.length-1,dmg=W.combo[f.combo],fw=f.fwd();
@@ -706,13 +697,21 @@ function usePower(f,key){
    for(let k=0;k<7;k++)later(.35+k*.5,()=>{if(f.dead)return;ring(f.pos,9,0x9d4edd,.35);for(const t of G.fighters){if(t===f||t.dead||t.pos.distanceTo(f.pos)>9.5)continue;const c=t.center(),r=new V3(rand(-1,1),rand(-.5,.5),rand(-1,1)).normalize().multiplyScalar(1.4);beam(c.clone().add(r),c.clone().sub(r),0xe0aaff,.2,.1)}
     aoe(f,f.center(),9.5,k===6?14:6,k===6?16:2,k===6?9:2,k===6,'🌑',[f],{unblockable:true,color:0x9d4edd})});break}
   // ================= THE DARK SEA
-  case'dark_wave':{castIt();SFX.fire();noise(1,.25,600);const p=f.pos.clone().addScaledVector(fw,1.5);p.y+=1.3;
-   spawnProj({type:'wave',pos:p,vel:fw.clone().multiplyScalar(19),owner:f,r:3.2,life:1.6,pierce:true,hitSet:new Set(),dmg:16,icon:'🌊',color:0x48cae4,rotY:f.yaw});break}
-  case'dark_whirl':castIt();makeVortex(f,0x03045e,0x48cae4,0x0077b6,'🌀');noise(.8,.25,700);break;
-  case'dark_tentacle':{castIt();SFX.heavy(0);const vs=G.fighters.filter(t=>t!==f&&!t.dead&&t.pos.distanceTo(f.pos)<11).sort((a,b)=>a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos)).slice(0,6);
-   ring(f.pos,11,0x0077b6,.5);if(!vs.length)for(let i=0;i<5;i++){const a=i/5*Math.PI*2;tentacle(f.pos.clone().add(new V3(Math.cos(a)*3,0,Math.sin(a)*3)))}
-   vs.forEach((t,i)=>later(i*.08,()=>{if(t.dead)return;tentacle(t.pos.clone());damage(t,f,15,{kb:new V3(rand(-3,3),22,rand(-3,3)),heavy:true,icon:'🦑',unblockable:true,color:0x48cae4})}));break}
-  case'dark_flood':castIt();startFlood(f);break;
+  case'dark_meteor':{if(G.meteorT>0){f.cds[key]=0;return false}castIt();G.meteorT=10;showCenter('☢️ BOM THIÊN THẠCH! ☢️<small>10 quả bom nguyên tử trong 10 giây</small>',2);tone(1500,1.3,'sine',.07,.25);
+   for(let k=0;k<10;k++)later(k*1,()=>{if(f.dead&&!f.isPlayer)return;const vs=G.fighters.filter(t=>t!==f&&!t.dead&&!t.nuked);
+    if(vs.length)dropNuke(f,pick(vs),0);else dropNuke(f,null,0,new V3(rand(-45,45),0,rand(-45,45)))});
+   later(10,()=>{G.meteorT=0});break}
+  case'dark_say':{if(BH){f.cds[key]=0;return false}castIt();startBlackhole(f);break}
+  case'dark_fling':{const vs=G.fighters.filter(t=>t!==f&&!t.dead);if(!vs.length||f.flingT>0){f.cds[key]=0;return false}
+   f.flingT=3.4;f.state='cast';f.stateT=3.4;f.invulnT=Math.max(f.invulnT,3.6);f.vel.set(0,52,0);f.onGround=false;SFX.jump();ring(f.pos,5,0x48cae4,.4);
+   if(f.isPlayer)showCenter('🚀 FLING!',1);else floatText(f,'FLING!','#7df9ff',24);
+   later(1.05,()=>{if(f.dead)return;const ap=f.isPlayer?f.aimPoint:null;const vs2=G.fighters.filter(t=>t!==f&&!t.dead).sort((a,b)=>ap?a.pos.distanceTo(ap)-b.pos.distanceTo(ap):a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos));
+    const t=vs2[0];if(!t){f.flingT=0;f.state='free';return}
+    f.flingTarget=t;f.pos.set(t.pos.x,t.pos.y+45,t.pos.z);f.vel.set(0,-70,0);f.slamming=true;f.onGround=false;
+    if(f.isPlayer)showCenter('🎯 SNIPE '+t.name.toUpperCase()+'!',1.2);SFX.zap();
+    for(let i=0;i<12;i++)fx({pos:t.pos.clone().add(new V3(rand(-.4,.4),i*3.5,rand(-.4,.4))),color:0xffffff,size:.2,life:.6,add:1,vel:new V3(0,-30,0)})});
+   break}
+  case'dark_tasr':{castIt();AK.t=Math.max(AK.t,0)+7;AK.owner=f;AK.fire=0;showCenter('🔫 TASR!',1.2);SFX.zap();if(!AK.g)makeAK();AK.g.visible=true;break}
  }
  if(f.isPlayer)return true;floatText(f,P.icon+' '+P.name,'#fff',16);return true;
 }
@@ -752,6 +751,51 @@ function updateSky(dt){if(G.darkT>0)G.darkT-=dt;const tgt=G.darkT>0?1:0;darkK+=(
 function updateStorm(f,dt){if(!(f.stormT>0))return;f.stormT-=dt;f.stormTick-=dt;
  for(let i=0;i<2;i++){const a=G.time*4+i*Math.PI+rand(-.2,.2),r=rand(2,4.5);fx({pos:f.pos.clone().add(new V3(Math.cos(a)*r,rand(.4,2.4),Math.sin(a)*r)),vel:new V3(-Math.sin(a)*8,0,Math.cos(a)*8),color:pick([0x7cb518,0x8d6e63,0xaacc00]),size:rand(.15,.3),life:.4,add:i===0?1:0})}
  if(f.stormTick<=0){f.stormTick=.35;for(const t of G.fighters){if(t===f||t.dead)continue;if(t.pos.distanceTo(f.pos)<5.5){const d=new V3(t.pos.x-f.pos.x,0,t.pos.z-f.pos.z).normalize();damage(t,f,4,{kb:d.multiplyScalar(6).setY(3),icon:'🌀',unblockable:true,color:0x7cb518})}}}}
+// ---------------- HỐ ĐEN (chiêu "Nói")
+let BH=null;
+function startBlackhole(f){
+ const txt=document.createElement('div');txt.textContent='supermassivegodly blackhole u die';
+ txt.style.cssText='position:fixed;left:0;right:0;top:9%;padding:0 3vw;text-align:center;font:800 clamp(18px,4vw,64px)/1.1 system-ui,sans-serif;color:#fff;letter-spacing:.06em;text-shadow:0 0 18px #ff2a2a,0 0 50px #a00,4px 4px 0 #000;z-index:30;pointer-events:none;opacity:0;transition:opacity .6s,transform 2s;transform:scale(.9)';
+ document.body.appendChild(txt);requestAnimationFrame(()=>{txt.style.opacity=1;txt.style.transform='scale(1.06)'});
+ setTimeout(()=>{txt.style.opacity=0},3000);setTimeout(()=>txt.remove(),3800);
+ G.darkT=Math.max(G.darkT||0,12);tone(60,3,'sawtooth',.1,.3);SFX.awaken();
+ const g=new THREE.Group();
+ const core=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),new THREE.MeshBasicMaterial({color:0x000000,fog:false}));g.add(core);
+ const disk=new THREE.Mesh(new THREE.TorusGeometry(1.45,.07,10,100),new THREE.MeshBasicMaterial({color:0xff7a1a,fog:false,transparent:true,opacity:.9}));disk.rotation.x=Math.PI/2.4;g.add(disk);
+ const disk2=new THREE.Mesh(new THREE.TorusGeometry(1.7,.04,10,100),new THREE.MeshBasicMaterial({color:0xb44dff,fog:false,transparent:true,opacity:.7}));disk2.rotation.x=Math.PI/2.4;g.add(disk2);
+ g.position.set(0,100,0);g.scale.setScalar(.01);scene.add(g);
+ BH={g,disk,disk2,t:0,owner:f,R:80};
+ f.invulnT=Math.max(f.invulnT,14);
+}
+function updateBlackhole(dt){if(!BH)return;const B=BH;B.t+=dt;
+ const T=12,k=B.t<3.5?0:Math.min(1,(B.t-3.5)/2.5),out=B.t>T-1.5?Math.max(0,(T-B.t)/1.5):1;
+ const R=B.R*k*out+.01;B.g.scale.setScalar(R);B.disk.rotation.z+=dt*.8;B.disk2.rotation.z-=dt*1.1;
+ B.g.position.y=100-(k*out)*0;
+ if(B.t>3.5&&B.t<T-1.5){G.shake=Math.max(G.shake,.18*k);
+  for(const t of G.fighters){if(t===B.owner||t.dead)continue;
+   const c=t.center(),d=B.g.position.clone().sub(c),L=d.length();
+   if(L<R*.97&&k>.9){t.invulnT=0;t.shieldT=0;t.frozenT=0;t.lastHitDir=new V3(0,1,0);kill(t,B.owner,'🕳️');continue}
+   d.normalize();const pull=60*k;t.vel.x+=d.x*pull*.3*dt;t.vel.z+=d.z*pull*.3*dt;t.vel.y+=pull*dt+32*dt;t.onGround=false;if(t.state==='free')t.state='hurt',t.stateT=.3;t.slamming=false}
+  if(Math.random()<.7){const a=rand(0,Math.PI*2),r=rand(10,45);fx({pos:new V3(Math.cos(a)*r,rand(1,10),Math.sin(a)*r),vel:new V3(-Math.cos(a)*10,rand(15,30),-Math.sin(a)*10),color:0xb44dff,size:.3,life:.7,add:1})}}
+ if(B.t>=T){scene.remove(B.g);BH=null}
+}
+// ---------------- TASR: khẩu AK-47 lơ lửng trên trời tự bắn bot
+const AK={t:0,g:null,owner:null,fire:0,tgt:null,tgtT:0};
+function makeAK(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0x2b2b2b,metalness:.6,roughness:.4}),w=new THREE.MeshStandardMaterial({color:0x8b5a2b});
+ const add=(geo,mat,x,y,z,rx=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.x=rx;g.add(o);return o};
+ add(new THREE.BoxGeometry(.5,.55,3.6),m,0,0,0);add(new THREE.CylinderGeometry(.13,.13,3,8),m,0,.15,3.2,Math.PI/2);
+ add(new THREE.BoxGeometry(.45,.6,1.6),w,0,-.1,-2.4);add(new THREE.BoxGeometry(.4,.45,1.5),w,0,.05,1.6);add(new THREE.BoxGeometry(.4,1.5,.7),m,0,-.95,.7,.3).rotation.x=.3;add(new THREE.BoxGeometry(.4,1,.5),w,0,-.85,-1.1,-.3);
+ g.scale.setScalar(1.6);scene.add(g);AK.g=g}
+function updateAK(dt){if(!AK.g)return;if(AK.t<=0){AK.g.visible=false;return}
+ AK.t-=dt;const o=AK.owner;if(!o||o.dead){AK.t=0;return}
+ const base=o.pos.clone().add(new V3(0,22,0));AK.g.visible=true;AK.g.position.lerp(base,Math.min(1,dt*6));
+ AK.tgtT-=dt;if(!AK.tgt||AK.tgt.dead||AK.tgtT<=0){const vs=G.fighters.filter(t=>t!==o&&!t.dead);AK.tgt=vs.length?pick(vs):null;AK.tgtT=.9}
+ const t=AK.tgt;if(!t)return;const tc=t.center(),dir=tc.clone().sub(AK.g.position);AK.g.rotation.y=Math.atan2(dir.x,dir.z);AK.g.rotation.x=-Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
+ AK.fire-=dt;if(AK.fire<=0){AK.fire=.065;const muz=AK.g.position.clone().addScaledVector(dir.clone().normalize(),6);
+  beam(muz,tc.clone().add(new V3(rand(-.3,.3),rand(-.4,.4),rand(-.3,.3))),0xffe08a,.09,.08);fx({pos:muz,color:0xfff2b0,size:.8,life:.06,add:1});
+  noise(.05,.12*vol(dist(t)),2500);burst(tc,2,0xffd166,5,.08,.2,8);
+  t.invulnT=0;damage(t,o,6,{noStun:false,kb:new V3(dir.x,0,dir.z).normalize().multiplyScalar(1.5),icon:'🔫',unblockable:true,color:0xffe08a})}
+}
 function updateVortices(dt){
  for(const v of G.vortices){v.t-=dt;v.tick-=dt;v.tor.rotation.z+=dt*8;v.tor.scale.setScalar(1+Math.sin(G.time*12)*.15);
   if(Math.random()<.9){const a=rand(0,Math.PI*2),r=rand(3,7);fx({pos:v.pos.clone().add(new V3(Math.cos(a)*r,rand(-1,1),Math.sin(a)*r)),vel:new V3(-Math.cos(a)*r*2,0,-Math.sin(a)*r*2),color:v.pc,size:.15,life:.45,add:1})}
@@ -767,22 +811,24 @@ function castNuke(f){
  const alive=G.fighters.filter(b=>!b.isPlayer&&!b.dead&&!b.nuked).sort(()=>Math.random()-.5).slice(0,5);
  if(!alive.length){floatText(f,'Không còn bot nào!','#ffd166',22);return}
  showCenter('☢️ BOM NGUYÊN TỬ! ☢️',1.8);tone(1500,1.3,'sine',.07,.25);
- const body=new THREE.MeshStandardMaterial({color:0x4b5320,metalness:.4,roughness:.5}),stripe=new THREE.MeshStandardMaterial({color:0xffd000}),dark=new THREE.MeshStandardMaterial({color:0x222});
- alive.forEach((b,i)=>{
-  b.nuked=true;
+ alive.forEach((b,i)=>dropNuke(f,b,-i*.18));
+}
+const NK_BODY=new THREE.MeshStandardMaterial({color:0x4b5320,metalness:.4,roughness:.5}),NK_STRIPE=new THREE.MeshStandardMaterial({color:0xffd000}),NK_DARK=new THREE.MeshStandardMaterial({color:0x222});
+function dropNuke(f,b,delay,at){
+  const body=NK_BODY,stripe=NK_STRIPE,dark=NK_DARK;
+  if(b)b.nuked=true;
   const g=new THREE.Group();
   const c=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,3,16),body);c.castShadow=true;g.add(c);
   const nose=new THREE.Mesh(new THREE.SphereGeometry(.7,16,10,0,Math.PI*2,0,Math.PI/2),body);nose.rotation.x=Math.PI;nose.position.y=-1.5;g.add(nose);
   const st=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.35,16),stripe);st.position.y=-.4;g.add(st);
   for(let k=0;k<4;k++){const fin=new THREE.Mesh(new THREE.BoxGeometry(.08,1,1.1),dark);fin.position.y=1.6;fin.rotation.y=k*Math.PI/2;fin.translateZ(.6);g.add(fin)}
-  g.position.set(b.pos.x,80,b.pos.z);scene.add(g);
-  NUKES.push({g,target:b,owner:f,t:-i*.18,pos:b.pos.clone()});
- });
+  const bp=b?b.pos:at;g.position.set(bp.x,80,bp.z);scene.add(g);
+  NUKES.push({g,target:b||null,owner:f,t:delay,pos:bp.clone()});
 }
 function updateNukes(dt){
  for(const n of NUKES){
   n.t+=dt;if(n.t<0)continue;
-  if(!n.target.dead)n.pos.copy(n.target.pos);
+  if(n.target&&!n.target.dead)n.pos.copy(n.target.pos);
   const T=1.4,k=Math.min(1,n.t/T);
   n.g.position.set(n.g.position.x+(n.pos.x-n.g.position.x)*Math.min(1,dt*6),n.pos.y+80*(1-k*k),n.g.position.z+(n.pos.z-n.g.position.z)*Math.min(1,dt*6));
   n.g.rotation.y+=dt*4;
@@ -798,8 +844,9 @@ function updateNukes(dt){
    fx({pos:p.clone().add(new V3(0,16,0)),vel:new V3(0,3,0),color:0xffb347,size:3,grow:3.5,life:2.6,op:.9,add:1});
    burst(p.clone().add(new V3(0,.5,0)),30,0xff8c00,22,.4,.8,10);
    flash(.85);G.shake=Math.max(G.shake,distShake(p,1.1)+.3);SFX.boom(0);setTimeout(()=>SFX.boom(0),180);
-   const b=n.target;b.nuked=false;
-   if(!b.dead){b.invulnT=0;b.shieldT=0;b.frozenT=0;b.lastHitDir=new V3(rand(-1,1),0,rand(-1,1)).normalize();kill(b,n.owner,'☢️')}
+   const b=n.target;if(b)b.nuked=false;
+   if(b&&!b.dead){b.invulnT=0;b.shieldT=0;b.frozenT=0;b.lastHitDir=new V3(rand(-1,1),0,rand(-1,1)).normalize();kill(b,n.owner,'☢️')}
+   if(!b)for(const t of G.fighters){if(t===n.owner||t.dead||t.pos.distanceTo(p)>9)continue;t.invulnT=0;t.shieldT=0;t.frozenT=0;t.lastHitDir=new V3(t.pos.x-p.x,0,t.pos.z-p.z).normalize();kill(t,n.owner,'☢️')}
   }
  }
  for(let i=NUKES.length-1;i>=0;i--)if(NUKES[i].done)NUKES.splice(i,1);
@@ -881,7 +928,7 @@ function updateFighter(f,inp,dt){
   for(let i=0;i<3;i++){const a=rand(0,Math.PI*2),r=rand(1.8,3.2);fx({pos:f.pos.clone().add(new V3(Math.cos(a)*r,rand(.1,.6),Math.sin(a)*r)),vel:new V3(0,rand(2,4),0),color:pick([0xff5400,0xff8800,0xff2200]),size:rand(.14,.26),grow:-.35,life:.45,add:1})}
   if(f.fireTick<=0){f.fireTick=.4;for(const t of G.fighters){if(t===f||t.dead)continue;if(t.pos.distanceTo(f.pos)<3.4){const d=new V3(t.pos.x-f.pos.x,0,t.pos.z-f.pos.z).normalize();damage(t,f,5,{kb:d.multiplyScalar(5).setY(2),noStun:false,icon:'🔥',unblockable:true,color:0xff7b00})}}}}
  updateStorm(f,dt);
- f.undyCd=Math.max(0,f.undyCd-dt);
+ if(f.flingT>0){f.flingT-=dt;if(f.flingTarget){const t=f.flingTarget;if(!t.dead){f.pos.x+=(t.pos.x-f.pos.x)*Math.min(1,dt*10);f.pos.z+=(t.pos.z-f.pos.z)*Math.min(1,dt*10);f.slamming=true}if(Math.random()<.8)fx({pos:f.pos.clone().add(new V3(rand(-.5,.5),rand(.5,3),rand(-.5,.5))),color:0x7df9ff,size:.2,life:.4,add:1})}}
  if(f.awkAnim>0){awakenAnim(f,dt);if(f.awkAnim<=0&&f.isPlayer){camera.fov=68;camera.updateProjectionMatrix()}}
  if(aw){f.awakenT-=dt;if(Math.random()<.6)fx({pos:f.pos.clone().add(new V3(rand(-.6,.6),rand(0,2.2),rand(-.6,.6))),vel:new V3(0,rand(2,4),0),color:f.color,size:.13,life:.5,add:1})}
  const mat=f.model.mat;
@@ -930,7 +977,8 @@ function onLand(f){
  if(f.slamming){f.slamming=false;f.state='cast';f.stateT=.3;
   ring(f.pos,5.5,0xffd166,.4);ring(f.pos,3.5,0xffffff,.3);burst(f.pos.clone().add(new V3(0,.3,0)),24,0x9c8b6e,10,.25,.6,14,0);
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2;fx({geo:'c',pos:f.pos.clone().add(new V3(Math.cos(a)*3,.4,Math.sin(a)*3)),color:0x8d6e63,size:.7,life:.9,op:1})}
-  aoe(f,f.pos.clone().add(new V3(0,.5,0)),5.5,24,13,11,true,'💥',[f],{unblockable:true});G.shake=Math.max(G.shake,distShake(f.pos,.7));SFX.boom(dist(f))}
+  aoe(f,f.pos.clone().add(new V3(0,.5,0)),5.5,24,13,11,true,'💥',[f],{unblockable:true});G.shake=Math.max(G.shake,distShake(f.pos,.7));SFX.boom(dist(f))
+  if(f.flingTarget){const t=f.flingTarget;f.flingTarget=null;f.flingT=0;if(!t.dead){t.invulnT=0;t.shieldT=0;t.frozenT=0;t.lastHitDir=new V3(rand(-1,1),0,rand(-1,1)).normalize();kill(t,f,'🚀')}ring(f.pos,9,0x7df9ff,.5);flash(.4)}}
 }
 
 // =================================================================== AI
@@ -1097,7 +1145,7 @@ function startGame(){
 function toLobby(){
  for(const f of G.fighters)f.dispose();G.fighters=[];player=null;
  for(const p of G.projs)scene.remove(p.mesh);G.projs=[];for(const v of G.vortices)scene.remove(v.g);G.vortices=[];
- if(MT){scene.remove(MT.g);MT=null}restoreMap();for(const n of NUKES)scene.remove(n.g);NUKES.length=0;if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
+ if(MT){scene.remove(MT.g);MT=null}restoreMap();for(const n of NUKES)scene.remove(n.g);NUKES.length=0;if(BH){scene.remove(BH.g);BH=null}AK.t=0;if(AK.g)AK.g.visible=false;G.meteorT=0;if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
  G.timers=[];if(FLOOD){scene.remove(FLOOD.m);FLOOD=null}G.darkT=0;darkK=0;SKY.setHex(0x9fd3ff);updateSky(0);
  if(G.dmgs){G.dmgs.forEach(d=>d.el.remove());G.dmgs=[]}
  $('#feed').innerHTML='';$('#hud').classList.add('hide');$('#touch').classList.add('hide');$('#pause').classList.add('hide');
@@ -1167,7 +1215,7 @@ function playStep(dt){
   const pin=playerInput();
   updateCamera(dt);updateAim();
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
-  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateFlood(dt);updateSky(dt);updateFx(dt);
+  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateFlood(dt);updateSky(dt);updateFx(dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
   G.shake=Math.max(0,G.shake-dt*1.8);
   updateCamera(0);updateHud(dt);

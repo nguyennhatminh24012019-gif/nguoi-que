@@ -16,9 +16,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | 🟢 Wild Spoken | siêu năng lực, điều khiển đá | Ném Đá · Bóp Nát · Bão Tâm Linh · Mưa Thiên Thạch |
 | 👊 The Godly Estravol | anh hùng nắm đấm | Liên Hoàn Quyền · Một Cú Đấm · Sóng Chấn Động · Móc Lên Trời |
 | 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
-| 🌊 The Dark Sea 🔒 | chúa tể biển sâu, **mở khoá sau 2 lần hạ gục** | Sóng Thần · Xoáy Nước · Xúc Tu Vực Sâu · Đại Hồng Thuỷ |
-
-**The Dark Sea** còn có nội tại **Anh Hùng Bất Tử**: khi bị đánh gục sẽ không chết, hồi 50% máu và đẩy văng kẻ địch xung quanh (hồi lại sau 30 giây). Bot vẫn như cũ, không dùng nhân vật này.
+| 🌊 The Dark Sea 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Nói (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Tasr (AK-47 trên trời bắn bot) |
 
 Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol hoặc Eclipse.
 
