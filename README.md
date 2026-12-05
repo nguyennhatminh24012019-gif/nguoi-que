@@ -7,7 +7,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 - **Vũ khí**: 👊 Nắm Đấm · 🗡️ Kiếm · 🔨 Búa Tạ · 🔱 Giáo · 🔫 Súng · 💣 Bom (đổi trong trận bằng **Q**)
 - **Sức mạnh**, chọn 4 trong 11 (phím 1–4), **không có thời gian hồi chiêu**: bấm lúc nào dùng lúc đó:
   🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen · 🌋 **Núi Diệt Thế** (núi lửa phá nát map và hạ gục mọi bot, bạn thì không sao; map tự hồi phục sau 25 giây) · ☢️ **Bom Nguyên Tử** (thả bom xuống 5 bot ngẫu nhiên, mỗi quả nổ thành nấm mây và hạ gục bot đó)
-- Luôn có **10 bot** đối thủ; chọn độ khó (Dễ / Thường / Khó / 😈 **Ác Mộng**: bot cực nhanh, đỡ đòn giỏi, 170 máu, đều dùng chiêu nhân vật, bầu trời đỏ máu)
+- Bạn có **10.000 máu** (thức tỉnh = vô hạn máu), mỗi bot **1000 máu** và không thức tỉnh được. Luôn có **10 bot** đối thủ; chọn độ khó (Dễ / Thường / Khó / 😈 **Ác Mộng**: bot cực nhanh, đỡ đòn giỏi, đều dùng chiêu nhân vật, bầu trời đỏ máu)
 
 ## Nhân vật (nút 👤 góc trên bên trái, hoặc phím C, đổi được cả trong trận)
 | Nhân vật | Phong cách | Chiêu 1–4 |

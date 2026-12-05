@@ -251,8 +251,9 @@ const totalKills=()=>+(localStorage.getItem('nqdt_kills')||0);
 const charUnlocked=k=>!CHARS[k].unlock||totalKills()>=CHARS[k].unlock;
 const COLORS=['#e63946','#f4a261','#ffd166','#06d6a0','#118ab2','#3a86ff','#8338ec','#ff006e','#222222','#f1f1f1','#8d5524','#7cb518'];
 const BOTNAMES=['Tèo','Bé Na','Cú Mèo','Chuột Chũi','Gà Rán','Bánh Bao','Sấm Sét','Cá Mập','Bún Bò','Hổ Báo','Nhím Con','Mít Ướt','Khoai Lang','Rồng Lửa','Ốc Sên','Bom Tấn','Xoài Xanh','Cáo Già'];
+const PLAYER_HP=10000;
 const AWAKEN_PLAYER=600; // 10 phút
-const DIFF={easy:{name:'Dễ',react:.85,block:.05,power:.1,dmg:.35,aim:.15},normal:{name:'Thường',react:.5,block:.16,power:.2,dmg:.55,aim:.09},hard:{name:'Khó',react:.25,block:.38,power:.36,dmg:.8,aim:.045},nightmare:{name:'😈 Ác Mộng',react:.1,block:.6,power:.6,dmg:1.15,aim:.02,hp:170,nm:1}};
+const DIFF={easy:{name:'Dễ',react:.85,block:.05,power:.1,dmg:.35,aim:.15},normal:{name:'Thường',react:.5,block:.16,power:.2,dmg:.55,aim:.09},hard:{name:'Khó',react:.25,block:.38,power:.36,dmg:.8,aim:.045},nightmare:{name:'😈 Ác Mộng',react:.1,block:.6,power:.6,dmg:1.15,aim:.02,hp:1000,nm:1}};
 
 // lựa chọn lưu lại
 const BOT_COUNT=10;
@@ -460,6 +461,7 @@ function ragdoll(f,dir){
 const DIFFNOW=()=>DIFF[G.diff];
 function damage(t,src,dmg,o={}){
  if(t.dead||t.invulnT>0)return false;
+ if(t.isPlayer&&t.awakenT>0){t.hp=t.maxHp;burst(t.center(),5,0xffd166,5,.1,.25,0);if(Math.random()<.3)floatText(t,'∞','#ffd166',26);return false}
  const tc=t.center(),dP=t===player?null:(player?player.pos.distanceTo(t.pos):null);
  if(t.shieldT>0){burst(tc,6,0x7df9ff,5,.1,.3,0);SFX.block(dP);return false}
  if(src&&!src.isPlayer)dmg*=DIFFNOW().dmg;
@@ -493,6 +495,7 @@ function damage(t,src,dmg,o={}){
 }
 function kill(t,src,icon){
  if(t.dead)return;
+ if(t.isPlayer&&t.awakenT>0){t.hp=t.maxHp;floatText(t,'∞','#ffd166',30);return} // thức tỉnh = bất tử
  t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
  ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();
@@ -607,6 +610,7 @@ function dash(f,mx,mz){
 }
 const AWK_T=1.5;
 function awaken(f){
+ if(!f.isPlayer)return; // bot không bao giờ thức tỉnh
  f.awakenT=f.isPlayer?AWAKEN_PLAYER:12;f.ult=0;SFX.awaken();
  const godly=f.char==='godly',dark=f.char==='dark';
  f.awkDur=godly?2.8:AWK_T;
@@ -1101,7 +1105,7 @@ function buildSkillHud(){const s=$('#skills');s.innerHTML='';player.powers.forEa
 function buildWeaponHud(){const W=WEAPONS[player.weapon];$('#weap .ic').textContent=W.icon;$('#weap .nm').textContent=W.name}
 function updateHud(dt){
  const p=player;
- $('#hpBar i').style.width=(p.hp/p.maxHp*100)+'%';$('#hpBar b').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
+ $('#hpBar i').style.width=(p.hp/p.maxHp*100)+'%';$('#hpBar b').textContent=p.awakenT>0?'∞ VÔ HẠN MÁU':Math.ceil(p.hp)+' / '+p.maxHp;
  $('#ultBar i').style.width=(p.awakenT>0?p.awakenT/AWAKEN_PLAYER*100:p.ult)+'%';$('#ultBar').classList.toggle('full',p.ult>=100);
  $('#ultTxt').textContent=p.awakenT>0?`✨ ĐANG THỨC TỈNH ✨ ${Math.floor(p.awakenT/60)}:${String(Math.floor(p.awakenT%60)).padStart(2,'0')}`:p.ult>=100?'BẤM G ĐỂ THỨC TỈNH!':'';
  [...$('#skills').children].forEach((el,i)=>{const k=p.powers[i],cd=p.cds[k],P=POWERS[k];el.querySelector('.cd').style.height=(cd/P.cd*100)+'%';el.querySelector('.n').textContent=cd>0?Math.ceil(cd):''});
@@ -1145,11 +1149,11 @@ function startGame(){
  G.diff=CFG.diff;
  if(preview){preview.dispose();preview=null}
  if(!CHARS[CFG.char]||!charUnlocked(CFG.char))CFG.char='custom';
- player=new Fighter({name,color:CFG.color,weapon:CFG.weapon,powers:CFG.powers,isPlayer:true});player.maxHp=player.hp=150;applyChar(player,CFG.char);
+ player=new Fighter({name,color:CFG.color,weapon:CFG.weapon,powers:CFG.powers,isPlayer:true});player.maxHp=player.hp=PLAYER_HP;applyChar(player,CFG.char);
  G.fighters=[player];
  const names=[...BOTNAMES].sort(()=>Math.random()-.5);
  for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const ck=(NM||i%2===0)?pick(['wild','godly','eclipse']):null;const pw=ck?(ck==='eclipse'?ECL_MOVES:CHARS[ck].moves):PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
-  const b=new Fighter({name:names[i%names.length],color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';if(NM){b.maxHp=b.hp=DIFF.nightmare.hp;b.ult=rand(0,60)}G.fighters.push(b)}
+  const b=new Fighter({name:names[i%names.length],color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';b.maxHp=b.hp=1000;if(NM)b.ult=rand(0,60);G.fighters.push(b)}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
  camYaw=player.yaw;camPitch=.25;
  $('#lobby').classList.add('hide');$('#hud').classList.remove('hide');updateCharBtn();if(isTouch)$('#touch').classList.remove('hide');
