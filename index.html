@@ -407,7 +407,7 @@ class Fighter{
  constructor(o){
   Object.assign(this,{id:UID++,name:o.name,color:o.color,isPlayer:!!o.isPlayer,powers:o.powers.slice(),pos:new V3(),vel:new V3(),yaw:0,hp:100,maxHp:100,ult:0,
    state:'free',stateT:0,atkT:0,atkDur:1,combo:0,lastAtkEnd:-9,hitDone:true,onGround:true,moving:false,walkPhase:0,animT:Math.random()*9,
-   cds:{},fireT:0,fireTick:0,shieldT:0,healT:0,awakenT:0,awkAnim:0,flingT:0,flingTarget:null,frozenT:0,invulnT:0,flashT:0,dashCd:0,fireCd:0,reloadT:0,ammo:0,slamming:false,
+   cds:{},fireT:0,fireTick:0,shieldT:0,healT:0,awakenT:0,awkAnim:0,flingT:0,flingTarget:null,awkCost:false,awkRestore:null,frozenT:0,invulnT:0,flashT:0,dashCd:0,fireCd:0,reloadT:0,ammo:0,slamming:false,
    kills:0,deaths:0,dead:false,respawnT:0,aimPoint:new V3(),aimPitch:0,pose:mk({}),ai:{retarget:0,strafe:1,strafeT:0,engage:0,blockT:0,powT:1,stuckT:0,lastSeenAtk:-1},atkId:0});
   this.model=makeModel(o.color);this.baseColor=new THREE.Color(o.color);
   setWeapon(this,o.weapon);
@@ -621,13 +621,23 @@ function awaken(f){
  f.awkDur=godly?2.8:AWK_T;
  f.awkAnim=f.awkDur;f.state='cast';f.stateT=f.awkDur;f.invulnT=Math.max(f.invulnT,f.awkDur+.3);f.vel.x=0;f.vel.z=0;
  if(godly){showCenter('🔥 LỬA KHỔNG LỒ 🔥',f.awkDur);tone(70,2.5,'sawtooth',.1,.6)}
- if(dark){ // bom rơi xuống giết hết bot lẫn chính mình; mình "chết" nhưng hồi sinh ngay nên không tính
-  showCenter('☢️ BOM RƠI XUỐNG TẤT CẢ ☢️',AWK_T);tone(1500,1.3,'sine',.07,.25);
-  G.fighters.filter(t=>t!==f&&!t.dead&&!t.nuked).forEach((t,i)=>dropNuke(f,t,i*.06));
-  dropNuke(f,null,.1,f.pos.clone());
-  later(1.55,()=>{if(f.dead)return;ragdoll(f,new V3(rand(-1,1),0,rand(-1,1)).normalize());SFX.die();f.model.root.visible=false;f.invulnT=Math.max(f.invulnT,1);
-   ring(f.pos,12,0xffe0a0,.6);for(let i=0;i<20;i++)fx({pos:f.pos.clone().add(new V3(rand(-.8,.8),rand(0,2.2),rand(-.8,.8))),vel:new V3(0,rand(2,5),0),color:0xffffff,size:.15,life:.6,add:1});
-   later(.6,()=>{f.model.root.visible=true;f.state='free';f.vel.set(0,0,0);if(f.isPlayer)showCenter('')})});
+ if(dark){ // cầm kiếm chạy quanh map chém hạ hết bot, mất nửa máu, rồi bom nguyên tử dội xuống chỗ bot
+  const vs=G.fighters.filter(t=>t!==f&&!t.dead&&!t.nuked).sort((a,b)=>Math.atan2(a.pos.z,a.pos.x)-Math.atan2(b.pos.z,b.pos.x)),STEP=.32,T0=.6;
+  f.awkDur=T0+vs.length*STEP+1.9;f.awkAnim=f.awkDur;f.stateT=f.awkDur;f.invulnT=Math.max(f.invulnT,f.awkDur+.3);
+  if(f.weapon!=='sword'){f.awkRestore=f.weapon;setWeapon(f,'sword')}
+  f.awkCost=true;
+  showCenter('🗡️ CHẠY QUANH MAP CHÉM HẾT BOT ☢️',f.awkDur);tone(1500,1.3,'sine',.07,.25);
+  const spots=[];
+  vs.forEach((t,i)=>later(T0+i*STEP,()=>{if(f.dead)return;
+   const from=f.center();const ang=rand(0,Math.PI*2);
+   if(!t.dead){f.pos.set(t.pos.x+Math.cos(ang)*1.6,t.pos.y,t.pos.z+Math.sin(ang)*1.6);f.yaw=Math.atan2(t.pos.x-f.pos.x,t.pos.z-f.pos.z);f.vel.set(0,0,0)}
+   beam(from,f.center(),0x7df9ff,.35,.18);ring(f.pos,3,0x7df9ff,.25);SFX.swing(0);
+   if(!t.dead){spots.push(t.pos.clone());const c=t.center();for(let k=0;k<3;k++){const r=new V3(rand(-1,1),rand(-.5,.5),rand(-1,1)).normalize().multiplyScalar(1.5);beam(c.clone().add(r),c.clone().sub(r),0xffffff,.18,.1)}
+    t.invulnT=0;t.shieldT=0;t.frozenT=0;t.lastHitDir=new V3(Math.cos(ang),0,Math.sin(ang)).multiplyScalar(-1);kill(t,f,'🗡️');G.shake=Math.max(G.shake,.25)}}));
+  later(T0+vs.length*STEP+.3,()=>{if(f.dead)return;showCenter('☢️ BOM NGUYÊN TỬ ☢️',1.5);
+   for(const sp of spots)dropNuke(f,null,rand(0,.6),sp);
+   G.fighters.filter(t=>t!==f&&!t.dead&&!t.nuked).forEach(t=>dropNuke(f,t,rand(0,.6)))});
+  later(f.awkDur,()=>{if(f.dead)return;f.state='free'});
  }
  const col=new THREE.Color(f.color).getHex();
  // 3 làn sóng xung kích nối nhau, rồi nổ tung ở cuối
@@ -637,6 +647,7 @@ function awaken(f){
   aoe(f,f.center(),5.5,6,16,7,false,'✨',[f],{unblockable:true});SFX.boom(dist(f));G.shake=Math.max(G.shake,distShake(f.pos,.9));if(f.isPlayer)flash(.7)});
  if(f.isPlayer&&!godly&&!dark){G.slow=.5;showCenter('✨ THỨC TỈNH ✨',AWK_T+.4)}else floatText(f,'THỨC TỈNH!','#ffd166',26);
 }
+function endAwakenFx(f){if(f.awkRestore){setWeapon(f,f.awkRestore);f.awkRestore=null}if(f.awkCost){f.awkCost=false;f.hp=Math.min(f.hp,f.maxHp*.5)}}
 function awakenAnim(f,dt){ // hiệu ứng trong lúc biến hình: cột sáng, tia xoáy hút vào, thân phát sáng
  f.awkAnim-=dt;const D=f.awkDur||AWK_T,k=1-f.awkAnim/D,col=new THREE.Color(f.color).getHex();
  if(f.char==='godly'){const e=Math.min(1,k*1.25);f.model.root.scale.setScalar(1+e*3.2);
@@ -956,7 +967,7 @@ function updateFighter(f,inp,dt){
  updateStorm(f,dt);
  if(f.flingT>0){f.flingT-=dt;if(f.flingTarget){const t=f.flingTarget;if(!t.dead){f.pos.x+=(t.pos.x-f.pos.x)*Math.min(1,dt*10);f.pos.z+=(t.pos.z-f.pos.z)*Math.min(1,dt*10);f.slamming=true}if(Math.random()<.8)fx({pos:f.pos.clone().add(new V3(rand(-.5,.5),rand(.5,3),rand(-.5,.5))),color:0x7df9ff,size:.2,life:.4,add:1})}}
  if(f.awkAnim>0){awakenAnim(f,dt);if(f.awkAnim<=0&&f.isPlayer){camera.fov=68;camera.updateProjectionMatrix()}}
- if(aw){f.awakenT-=dt;if(Math.random()<.6)fx({pos:f.pos.clone().add(new V3(rand(-.6,.6),rand(0,2.2),rand(-.6,.6))),vel:new V3(0,rand(2,4),0),color:f.color,size:.13,life:.5,add:1})}
+ if(aw){f.awakenT-=dt;if(f.awakenT<=0)endAwakenFx(f);if(Math.random()<.6)fx({pos:f.pos.clone().add(new V3(rand(-.6,.6),rand(0,2.2),rand(-.6,.6))),vel:new V3(0,rand(2,4),0),color:f.color,size:.13,life:.5,add:1})}
  const mat=f.model.mat;
  if(f.flashT>0)mat.emissive.setRGB(1,.2,.2);else if(f.awkAnim>0)mat.emissive.copy(f.baseColor).multiplyScalar(.8+(1-f.awkAnim/(f.awkDur||AWK_T))*1.6);else if(aw)mat.emissive.copy(f.baseColor).multiplyScalar(.7+Math.sin(G.time*8)*.2);else if(f.invulnT>0)mat.emissive.setScalar(.35*((G.time*12|0)%2));else mat.emissive.setScalar(0);
  // đóng băng

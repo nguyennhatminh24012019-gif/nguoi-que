@@ -22,7 +22,7 @@ Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol h
 
 ## Trong trận
 - Hạ gục ai thì máu bắn tung toé và để lại vũng máu trên sân
-- Hoạt cảnh Thức Tỉnh riêng: **The Godly Estravol** hoá thành ngọn lửa khổng lồ; **The Dark Sea** gọi bom rơi xuống giết hết bot lẫn chính mình (bạn "chết" nhưng hồi sinh ngay, không tính lượt chết)
+- Hoạt cảnh Thức Tỉnh riêng: **The Godly Estravol** hoá thành ngọn lửa khổng lồ; **The Dark Sea** cầm kiếm chạy quanh map chém hạ hết bot rồi bom nguyên tử dội xuống chỗ bot (hết thức tỉnh bạn còn nửa máu)
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
 - Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **10 phút** (bot không thức tỉnh được)
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
