@@ -405,7 +405,7 @@ class Fighter{
  constructor(o){
   Object.assign(this,{id:UID++,name:o.name,color:o.color,isPlayer:!!o.isPlayer,powers:o.powers.slice(),pos:new V3(),vel:new V3(),yaw:0,hp:100,maxHp:100,ult:0,
    state:'free',stateT:0,atkT:0,atkDur:1,combo:0,lastAtkEnd:-9,hitDone:true,onGround:true,moving:false,walkPhase:0,animT:Math.random()*9,
-   cds:{},fireT:0,fireTick:0,shieldT:0,healT:0,awakenT:0,frozenT:0,invulnT:0,flashT:0,dashCd:0,fireCd:0,reloadT:0,ammo:0,slamming:false,
+   cds:{},fireT:0,fireTick:0,shieldT:0,healT:0,awakenT:0,awkAnim:0,undyCd:0,frozenT:0,invulnT:0,flashT:0,dashCd:0,fireCd:0,reloadT:0,ammo:0,slamming:false,
    kills:0,deaths:0,dead:false,respawnT:0,aimPoint:new V3(),aimPitch:0,pose:mk({}),ai:{retarget:0,strafe:1,strafeT:0,engage:0,blockT:0,powT:1,stuckT:0,lastSeenAtk:-1},atkId:0});
   this.model=makeModel(o.color);this.baseColor=new THREE.Color(o.color);
   setWeapon(this,o.weapon);
@@ -421,7 +421,7 @@ function spawnPoint(){
  return new V3(rand(-40,40),0,rand(-40,40));
 }
 function respawn(f){
- f.dead=false;f.hp=f.maxHp;f.state='free';f.vel.set(0,0,0);f.pos.copy(spawnPoint());f.invulnT=1.6;f.frozenT=0;f.fireT=0;f.stormT=0;f.shieldT=0;if(!f.isPlayer)f.awakenT=0;f.slamming=false;f.model.root.visible=true;f.model.ice.visible=false;
+ f.dead=false;f.hp=f.maxHp;f.awkAnim=0;f.state='free';f.vel.set(0,0,0);f.pos.copy(spawnPoint());f.invulnT=1.6;f.frozenT=0;f.fireT=0;f.stormT=0;f.shieldT=0;if(!f.isPlayer)f.awakenT=0;f.slamming=false;f.model.root.visible=true;f.model.ice.visible=false;
  f.yaw=Math.atan2(-f.pos.x,-f.pos.z);if(f.isPlayer){camYaw=f.yaw;showCenter('')}
  if(WEAPONS[f.weapon].type==='gun'){f.ammo=WEAPONS.gun.ammo;f.reloadT=0}
  for(let i=0;i<20;i++)fx({pos:f.pos.clone().add(new V3(rand(-.8,.8),rand(0,2.2),rand(-.8,.8))),vel:new V3(0,rand(2,5),0),color:0xffffff,size:.15,life:.6,add:1});
@@ -492,6 +492,7 @@ function damage(t,src,dmg,o={}){
 }
 function kill(t,src,icon){
  if(t.dead)return;
+ if(t.char==='dark'&&(t.undyCd||0)<=0&&!t.nuked&&t.hp<=0){undying(t);return}
  t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
  ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();
@@ -500,6 +501,14 @@ function kill(t,src,icon){
  if(src&&src.isPlayer)showCenter('HẠ GỤC '+t.name.toUpperCase()+'!',1.4);
  if(src&&src.isPlayer&&src!==t){const n=totalKills()+1;localStorage.setItem('nqdt_kills',n);
   for(const k of CKEYS){const u=CHARS[k].unlock;if(u&&n===u){showCenter('🔓 ĐÃ MỞ KHOÁ '+CHARS[k].name.toUpperCase()+'!<small>Bấm C (hoặc nút 👤 góc trái) để chọn</small>',3.5);SFX.shield();updateCharBtn()}}}
+}
+const UNDY_CD=30;
+function undying(t){ // The Dark Sea: sức mạnh Anh Hùng Bất Tử, không chết khi bị đánh gục
+ t.undyCd=UNDY_CD;t.hp=t.maxHp*.5;t.invulnT=2.2;t.frozenT=0;t.state='cast';t.stateT=.8;t.vel.set(0,0,0);t.slamming=false;t.model.ice.visible=false;
+ const c=t.center();ring(t.pos,9,0x1d8fd8,.7);ring(t.pos,6,0x7df9ff,.5);burst(c,40,0x2aa9ff,12,.2,.8,4);
+ for(const o of G.fighters){if(o===t||o.dead)continue;const d=new V3(o.pos.x-t.pos.x,0,o.pos.z-t.pos.z),L=d.length();if(L<7){d.normalize();o.vel.x=d.x*16;o.vel.z=d.z*16;o.vel.y=7;o.onGround=false;o.state='down';o.stateT=.8}}
+ G.shake=Math.max(G.shake,distShake(t.pos,.8));SFX.boom(dist(t));
+ if(t.isPlayer){showCenter('🌊 BẤT TỬ!<small>Anh Hùng Bất Tử: không thể bị hạ, hồi 50% máu (hồi lại sau '+UNDY_CD+'s)</small>',2.2);flash(.6)}else floatText(t,'BẤT TỬ!','#7df9ff',28);
 }
 function meleeHit(f){
  const W=WEAPONS[f.weapon],last=f.combo===W.combo.length-1,dmg=W.combo[f.combo],fw=f.fwd();
@@ -604,10 +613,22 @@ function dash(f,mx,mz){
  f.state='dash';f.stateT=.22;f.dashCd=1.1;f.invulnT=Math.max(f.invulnT,.22);f.vel.x=d.x*26;f.vel.z=d.z*26;if(f.vel.y<0)f.vel.y=0;SFX.dash();
  burst(f.pos.clone().add(new V3(0,.2,0)),6,0xdddddd,3,.2,.35,0,0);
 }
+const AWK_T=1.5;
 function awaken(f){
- f.awakenT=f.isPlayer?AWAKEN_PLAYER:12;f.ult=0;SFX.awaken();ring(f.pos,6,f.color,.5);burst(f.center(),30,new THREE.Color(f.color).getHex(),10,.18,.6,2);
- aoe(f,f.center(),4.5,5,14,6,false,'✨',[f],{unblockable:true});
- if(f.isPlayer){showCenter('THỨC TỈNH!',1.5);flash(.5)}else floatText(f,'THỨC TỈNH!','#ffd166',26);
+ f.awakenT=f.isPlayer?AWAKEN_PLAYER:12;f.ult=0;SFX.awaken();
+ f.awkAnim=AWK_T;f.state='cast';f.stateT=AWK_T;f.invulnT=Math.max(f.invulnT,AWK_T+.2);f.vel.x=0;f.vel.z=0;
+ const col=new THREE.Color(f.color).getHex();
+ // 3 làn sóng xung kích nối nhau, rồi nổ tung ở cuối
+ ring(f.pos,5,col,.5);later(.35,()=>ring(f.pos,8,0xffffff,.55));later(.7,()=>ring(f.pos,11,col,.6));
+ later(AWK_T-.1,()=>{if(f.dead)return;ring(f.pos,14,0xffd166,.7);burst(f.center(),70,col,16,.22,.9,3);burst(f.center(),30,0xffffff,12,.15,.6,3);
+  aoe(f,f.center(),5.5,6,16,7,false,'✨',[f],{unblockable:true});SFX.boom(dist(f));G.shake=Math.max(G.shake,distShake(f.pos,.9));if(f.isPlayer)flash(.7)});
+ if(f.isPlayer){G.slow=.5;showCenter('✨ THỨC TỈNH ✨',AWK_T+.4)}else floatText(f,'THỨC TỈNH!','#ffd166',26);
+}
+function awakenAnim(f,dt){ // hiệu ứng trong lúc biến hình: cột sáng, tia xoáy hút vào, thân phát sáng
+ f.awkAnim-=dt;const k=1-f.awkAnim/AWK_T,col=new THREE.Color(f.color).getHex();
+ for(let i=0;i<4;i++){const a=rand(0,Math.PI*2),r=rand(3,6)*(1-k*.5);fx({pos:f.pos.clone().add(new V3(Math.cos(a)*r,rand(.1,3),Math.sin(a)*r)),vel:new V3(-Math.cos(a)*r*2.2,rand(-.5,2),-Math.sin(a)*r*2.2),color:i%2?0xffffff:col,size:.14,life:.45,add:1})}
+ fx({geo:'c',pos:f.pos.clone().add(new V3(0,6,0)),sc:new V3(.6+k*1.2,12,.6+k*1.2),color:col,life:.12,add:1,op:.45});
+ if(f.isPlayer){camera.fov=68+Math.sin(k*Math.PI)*-10+k*8;camera.updateProjectionMatrix();G.shake=Math.max(G.shake,.05+k*.25)}
 }
 function usePower(f,key){
  if(!key||f.cds[key]>0)return false;const P=POWERS[key];f.cds[key]=f.isPlayer?0:P.cd;const fw=f.fwd();
@@ -860,9 +881,11 @@ function updateFighter(f,inp,dt){
   for(let i=0;i<3;i++){const a=rand(0,Math.PI*2),r=rand(1.8,3.2);fx({pos:f.pos.clone().add(new V3(Math.cos(a)*r,rand(.1,.6),Math.sin(a)*r)),vel:new V3(0,rand(2,4),0),color:pick([0xff5400,0xff8800,0xff2200]),size:rand(.14,.26),grow:-.35,life:.45,add:1})}
   if(f.fireTick<=0){f.fireTick=.4;for(const t of G.fighters){if(t===f||t.dead)continue;if(t.pos.distanceTo(f.pos)<3.4){const d=new V3(t.pos.x-f.pos.x,0,t.pos.z-f.pos.z).normalize();damage(t,f,5,{kb:d.multiplyScalar(5).setY(2),noStun:false,icon:'🔥',unblockable:true,color:0xff7b00})}}}}
  updateStorm(f,dt);
+ f.undyCd=Math.max(0,f.undyCd-dt);
+ if(f.awkAnim>0){awakenAnim(f,dt);if(f.awkAnim<=0&&f.isPlayer){camera.fov=68;camera.updateProjectionMatrix()}}
  if(aw){f.awakenT-=dt;if(Math.random()<.6)fx({pos:f.pos.clone().add(new V3(rand(-.6,.6),rand(0,2.2),rand(-.6,.6))),vel:new V3(0,rand(2,4),0),color:f.color,size:.13,life:.5,add:1})}
  const mat=f.model.mat;
- if(f.flashT>0)mat.emissive.setRGB(1,.2,.2);else if(aw)mat.emissive.copy(f.baseColor).multiplyScalar(.7+Math.sin(G.time*8)*.2);else if(f.invulnT>0)mat.emissive.setScalar(.35*((G.time*12|0)%2));else mat.emissive.setScalar(0);
+ if(f.flashT>0)mat.emissive.setRGB(1,.2,.2);else if(f.awkAnim>0)mat.emissive.copy(f.baseColor).multiplyScalar(.8+(1-f.awkAnim/AWK_T)*1.6);else if(aw)mat.emissive.copy(f.baseColor).multiplyScalar(.7+Math.sin(G.time*8)*.2);else if(f.invulnT>0)mat.emissive.setScalar(.35*((G.time*12|0)%2));else mat.emissive.setScalar(0);
  // đóng băng
  if(f.frozenT>0){f.frozenT-=dt;f.model.ice.visible=f.frozenT>0;if(f.frozenT<=0)burst(f.center(),14,0xbde0fe,6,.15,.5,10,0);f.vel.x*=.85;f.vel.z*=.85;physics(f,dt);f.model.root.position.copy(f.pos);return}
  // trạng thái có thời hạn
@@ -1151,7 +1174,7 @@ function playStep(dt){
   if(press('Escape')&&isTouch)setPause(true);
   for(const k in once)if(!k.startsWith('T'))once[k]=false;
 }
-window.__dbg={G,openChar,closeChar,applyChar,CHARS,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderer.render(scene,camera)}};
+window.__dbg={G,damage,awaken,openChar,closeChar,applyChar,CHARS,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderer.render(scene,camera)}};
 loop();
 </script>
 </body>

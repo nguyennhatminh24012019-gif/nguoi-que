@@ -18,11 +18,13 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
 | 🌊 The Dark Sea 🔒 | chúa tể biển sâu, **mở khoá sau 2 lần hạ gục** | Sóng Thần · Xoáy Nước · Xúc Tu Vực Sâu · Đại Hồng Thuỷ |
 
+**The Dark Sea** còn có nội tại **Anh Hùng Bất Tử**: khi bị đánh gục sẽ không chết, hồi 50% máu và đẩy văng kẻ địch xung quanh (hồi lại sau 30 giây). Bot vẫn như cũ, không dùng nhân vật này.
+
 Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol hoặc Eclipse.
 
 ## Trong trận
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
-- Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G**: sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **10 phút** (bot chỉ 12 giây)
+- Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **10 phút** (bot chỉ 12 giây)
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
 - Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
 
