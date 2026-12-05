@@ -242,8 +242,8 @@ const CHARS={
  custom:{name:'Tự Do',icon:'🎨',desc:'Tự chọn 4 sức mạnh ở sảnh',moves:null},
  wild:{name:'Wild Spoken',icon:'🟢',desc:'Siêu năng lực tâm linh, điều khiển đá',moves:['ws_rock','ws_crush','ws_storm','ws_meteor']},
  godly:{name:'The Godly Estravol',icon:'👊',desc:'Anh hùng nắm đấm, mạnh thuần tuý',moves:['godly_flurry','godly_punch','godly_shove','godly_upper']},
- eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_tasr']},
- dark:{name:'The Dark Sea',icon:'🌊',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse'],unlock:2}
+ eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']},
+ dark:{name:'The Dark Sea',icon:'🌊',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_tasr'],unlock:2}
 };
 const CKEYS=Object.keys(CHARS);
 const ECL_MOVES=['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']; // bot dùng bộ chiêu ninja thường, không dùng chiêu huỷ diệt
@@ -493,12 +493,17 @@ function damage(t,src,dmg,o={}){
  if(t.hp<=0)kill(t,src,o.icon);
  return true;
 }
+function blood(t){ // máu bắn tung toé và vũng máu trên sân khi bị hạ
+ const c=t.center();burst(c,45,0xb00000,11,.14,.9,16,0);burst(c,25,0xff1a1a,7,.1,.6,14,0);
+ for(let i=0;i<9;i++){const a=rand(0,Math.PI*2),r=rand(.2,2.6);const x=t.pos.x+Math.cos(a)*r,z=t.pos.z+Math.sin(a)*r,sz=rand(.35,1);
+  fx({pos:new V3(x,groundAt(x,z,t.pos.y+1)+.04,z),sc:new V3(sz,.02,sz*rand(.7,1.3)),color:i%3?0x8b0000:0xc40000,life:7,op:.9})}
+}
 function kill(t,src,icon){
  if(t.dead)return;
  if(t.isPlayer&&t.awakenT>0){t.hp=t.maxHp;floatText(t,'∞','#ffd166',30);return} // thức tỉnh = bất tử
  t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
- ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();
+ ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();blood(t);
  addFeed(src,t,icon||'💀');
  if(t.isPlayer)showCenter('BẠN ĐÃ BỊ HẠ GỤC<small>Hồi sinh sau vài giây...</small>');
  if(src&&src.isPlayer)showCenter('HẠ GỤC '+t.name.toUpperCase()+'!',1.4);
