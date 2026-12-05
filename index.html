@@ -272,7 +272,6 @@ function makeModel(color){
  const neck=new THREE.Group();neck.position.y=.8;spine.add(neck);
  const head=new THREE.Group();head.position.y=.33;neck.add(head);
  const hm=new THREE.Mesh(new THREE.SphereGeometry(.3,18,14),mat);hm.castShadow=true;head.add(hm);
- for(const sx of[-1,1]){const w=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),eyeW);w.position.set(sx*.11,.04,.25);w.scale.z=.5;head.add(w);const e=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),eyeMat);e.position.set(sx*.11,.04,.29);head.add(e)}
  const arm=sx=>{const u=new THREE.Group();u.position.set(sx*.13,.74,0);spine.add(u);u.add(cap(.4,.075,mat));const l=new THREE.Group();l.position.y=-.42;u.add(l);l.add(cap(.38,.07,mat));const h=new THREE.Group();h.position.y=-.44;l.add(h);const hb=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),mat);hb.castShadow=true;h.add(hb);return[u,l,h]};
  const leg=sx=>{const u=new THREE.Group();u.position.set(sx*.11,0,0);hips.add(u);u.add(cap(.46,.085,mat));const l=new THREE.Group();l.position.y=-.5;u.add(l);l.add(cap(.44,.08,mat));return[u,l]};
  const[rU,rL,rH]=arm(-1),[lU,lL,lH]=arm(1),[rT,rK]=leg(-1),[lT,lK]=leg(1);
