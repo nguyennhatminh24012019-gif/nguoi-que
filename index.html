@@ -34,6 +34,7 @@ canvas{display:block}
 .card .ds{font-size:11.5px;color:#a9a2c8;line-height:1.15;margin-top:2px}
 .card .slot{position:absolute;top:4px;right:6px;background:#ffd166;color:#000;border-radius:6px;font-size:12px;font-weight:800;padding:0 6px}
 .row{display:flex;gap:8px;align-items:center}
+.pill.nm.on{background:#7a0019;border-color:#ff4d6d}
 .pill{flex:1;text-align:center;padding:6px;border-radius:10px;border:2px solid #3b3460;background:#1b1830;cursor:pointer;font-weight:800}
 .pill.on{border-color:#ffd166;background:#2d2650;color:#ffd166}
 input[type=range]{flex:1;accent-color:#ffd166}
@@ -249,7 +250,8 @@ const totalKills=()=>+(localStorage.getItem('nqdt_kills')||0);
 const charUnlocked=k=>!CHARS[k].unlock||totalKills()>=CHARS[k].unlock;
 const COLORS=['#e63946','#f4a261','#ffd166','#06d6a0','#118ab2','#3a86ff','#8338ec','#ff006e','#222222','#f1f1f1','#8d5524','#7cb518'];
 const BOTNAMES=['Tèo','Bé Na','Cú Mèo','Chuột Chũi','Gà Rán','Bánh Bao','Sấm Sét','Cá Mập','Bún Bò','Hổ Báo','Nhím Con','Mít Ướt','Khoai Lang','Rồng Lửa','Ốc Sên','Bom Tấn','Xoài Xanh','Cáo Già'];
-const DIFF={easy:{name:'Dễ',react:.85,block:.05,power:.1,dmg:.35,aim:.15},normal:{name:'Thường',react:.5,block:.16,power:.2,dmg:.55,aim:.09},hard:{name:'Khó',react:.25,block:.38,power:.36,dmg:.8,aim:.045}};
+const AWAKEN_PLAYER=600; // 10 phút
+const DIFF={easy:{name:'Dễ',react:.85,block:.05,power:.1,dmg:.35,aim:.15},normal:{name:'Thường',react:.5,block:.16,power:.2,dmg:.55,aim:.09},hard:{name:'Khó',react:.25,block:.38,power:.36,dmg:.8,aim:.045},nightmare:{name:'😈 Ác Mộng',react:.1,block:.6,power:.6,dmg:1.15,aim:.02,hp:170,nm:1}};
 
 // lựa chọn lưu lại
 const BOT_COUNT=10;
@@ -419,7 +421,7 @@ function spawnPoint(){
  return new V3(rand(-40,40),0,rand(-40,40));
 }
 function respawn(f){
- f.dead=false;f.hp=f.maxHp;f.state='free';f.vel.set(0,0,0);f.pos.copy(spawnPoint());f.invulnT=1.6;f.frozenT=0;f.fireT=0;f.stormT=0;f.shieldT=0;f.awakenT=0;f.slamming=false;f.model.root.visible=true;f.model.ice.visible=false;
+ f.dead=false;f.hp=f.maxHp;f.state='free';f.vel.set(0,0,0);f.pos.copy(spawnPoint());f.invulnT=1.6;f.frozenT=0;f.fireT=0;f.stormT=0;f.shieldT=0;if(!f.isPlayer)f.awakenT=0;f.slamming=false;f.model.root.visible=true;f.model.ice.visible=false;
  f.yaw=Math.atan2(-f.pos.x,-f.pos.z);if(f.isPlayer){camYaw=f.yaw;showCenter('')}
  if(WEAPONS[f.weapon].type==='gun'){f.ammo=WEAPONS.gun.ammo;f.reloadT=0}
  for(let i=0;i<20;i++)fx({pos:f.pos.clone().add(new V3(rand(-.8,.8),rand(0,2.2),rand(-.8,.8))),vel:new V3(0,rand(2,5),0),color:0xffffff,size:.15,life:.6,add:1});
@@ -469,7 +471,7 @@ function damage(t,src,dmg,o={}){
   else{dmg*=.15;burst(tc,6,0xffffff,5,.08,.25,0);SFX.block(dP);t.hp-=dmg;if(t.hp<=0)kill(t,src,o.icon);return true}
  }
  t.hp-=dmg;t.flashT=.12;t.lastHurt=G.time;
- if(src&&src!==t){if(src.awakenT<=0)src.ult=Math.min(100,src.ult+dmg*(src.isPlayer?1.6:.9))}
+ if(src&&src!==t){if(src.awakenT<=0)src.ult=Math.min(100,src.ult+dmg*(src.isPlayer?1.6:DIFFNOW().nm?1.8:.9))}
  if(t.awakenT<=0)t.ult=Math.min(100,t.ult+dmg*.35);
  const kb=o.kb||new V3();
  if(t.frozenT<=0){
@@ -603,7 +605,7 @@ function dash(f,mx,mz){
  burst(f.pos.clone().add(new V3(0,.2,0)),6,0xdddddd,3,.2,.35,0,0);
 }
 function awaken(f){
- f.awakenT=f.isPlayer?20:12;f.ult=0;SFX.awaken();ring(f.pos,6,f.color,.5);burst(f.center(),30,new THREE.Color(f.color).getHex(),10,.18,.6,2);
+ f.awakenT=f.isPlayer?AWAKEN_PLAYER:12;f.ult=0;SFX.awaken();ring(f.pos,6,f.color,.5);burst(f.center(),30,new THREE.Color(f.color).getHex(),10,.18,.6,2);
  aoe(f,f.center(),4.5,5,14,6,false,'✨',[f],{unblockable:true});
  if(f.isPlayer){showCenter('THỨC TỈNH!',1.5);flash(.5)}else floatText(f,'THỨC TỈNH!','#ffd166',26);
 }
@@ -1012,8 +1014,8 @@ function buildWeaponHud(){const W=WEAPONS[player.weapon];$('#weap .ic').textCont
 function updateHud(dt){
  const p=player;
  $('#hpBar i').style.width=(p.hp/p.maxHp*100)+'%';$('#hpBar b').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
- $('#ultBar i').style.width=(p.awakenT>0?p.awakenT/20*100:p.ult)+'%';$('#ultBar').classList.toggle('full',p.ult>=100);
- $('#ultTxt').textContent=p.awakenT>0?'✨ ĐANG THỨC TỈNH ✨':p.ult>=100?'BẤM G ĐỂ THỨC TỈNH!':'';
+ $('#ultBar i').style.width=(p.awakenT>0?p.awakenT/AWAKEN_PLAYER*100:p.ult)+'%';$('#ultBar').classList.toggle('full',p.ult>=100);
+ $('#ultTxt').textContent=p.awakenT>0?`✨ ĐANG THỨC TỈNH ✨ ${Math.floor(p.awakenT/60)}:${String(Math.floor(p.awakenT%60)).padStart(2,'0')}`:p.ult>=100?'BẤM G ĐỂ THỨC TỈNH!':'';
  [...$('#skills').children].forEach((el,i)=>{const k=p.powers[i],cd=p.cds[k],P=POWERS[k];el.querySelector('.cd').style.height=(cd/P.cd*100)+'%';el.querySelector('.n').textContent=cd>0?Math.ceil(cd):''});
  const W=WEAPONS[p.weapon];$('#weap .am').textContent=W.type==='gun'?(p.reloadT>0?'Đang nạp đạn...':p.ammo+' / '+W.ammo):'';
  $('#kd').innerHTML=`⚔️ ${p.kills} hạ gục · 💀 ${p.deaths}<br><small>Tab: bảng điểm · Q: đổi vũ khí · C: nhân vật</small>`;
@@ -1045,7 +1047,7 @@ function buildLobby(){
  $('#pcount').textContent=`(${CFG.powers.length}/4 — số trên thẻ là phím)`;
  $('#powersSec').classList.toggle('hide',CFG.char!=='custom');
  const C=CHARS[CFG.char]||CHARS.custom;$('#charInfo').innerHTML=CFG.char==='custom'?'🎨 <b>Tự Do</b>: dùng 4 sức mạnh bạn chọn bên dưới':`${C.icon} <b>${C.name}</b>: ${C.moves.map((k,i)=>(i+1)+'. '+POWERS[k].icon+' '+POWERS[k].name).join(' · ')}`;updateCharBtn();
- const ds=$('#diffs');ds.innerHTML='';for(const k in DIFF){const d=document.createElement('div');d.className='pill'+(k===CFG.diff?' on':'');d.textContent=DIFF[k].name;d.onclick=()=>{CFG.diff=k;saveCfg();buildLobby();SFX.click()};ds.appendChild(d)}
+ const ds=$('#diffs');ds.innerHTML='';for(const k in DIFF){const d=document.createElement('div');d.className='pill'+(DIFF[k].nm?' nm':'')+(k===CFG.diff?' on':'');d.textContent=DIFF[k].name;d.onclick=()=>{CFG.diff=k;saveCfg();buildLobby();SFX.click()};ds.appendChild(d)}
 }
 function refreshPreview(){if(preview)preview.dispose();preview=new Fighter({name:'',color:CFG.color,weapon:CFG.weapon,powers:[]});preview.pos.set(0,3.4,0);preview.model.root.position.copy(preview.pos)}
 function startGame(){
@@ -1058,21 +1060,22 @@ function startGame(){
  player=new Fighter({name,color:CFG.color,weapon:CFG.weapon,powers:CFG.powers,isPlayer:true});player.maxHp=player.hp=150;applyChar(player,CFG.char);
  G.fighters=[player];
  const names=[...BOTNAMES].sort(()=>Math.random()-.5);
- for(let i=0;i<BOT_COUNT;i++){const ck=i%2===0?pick(['wild','godly','eclipse']):null;const pw=ck?CHARS[ck].moves:PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
-  const b=new Fighter({name:names[i%names.length],color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';G.fighters.push(b)}
+ for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const ck=(NM||i%2===0)?pick(['wild','godly','eclipse']):null;const pw=ck?CHARS[ck].moves:PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
+  const b=new Fighter({name:names[i%names.length],color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';if(NM){b.maxHp=b.hp=DIFF.nightmare.hp;b.ult=rand(0,60)}G.fighters.push(b)}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
  camYaw=player.yaw;camPitch=.25;
  $('#lobby').classList.add('hide');$('#hud').classList.remove('hide');updateCharBtn();if(isTouch)$('#touch').classList.remove('hide');
  buildSkillHud();buildWeaponHud();
  camera.clearViewOffset();for(const k in once)once[k]=false;
- G.state='play';showCenter('CHIẾN THÔI!<small>10 bot đang chờ bạn</small>',2);
+ SKY.setHex(DIFF[G.diff].nm?0x3a0a12:0x9fd3ff);updateSky(0);
+ G.state='play';showCenter(DIFF[G.diff].nm?'😈 ÁC MỘNG 😈<small>10 bot cực mạnh đang săn bạn</small>':'CHIẾN THÔI!<small>10 bot đang chờ bạn</small>',2.5);
  if(!isTouch)lockPtr();
 }
 function toLobby(){
  for(const f of G.fighters)f.dispose();G.fighters=[];player=null;
  for(const p of G.projs)scene.remove(p.mesh);G.projs=[];for(const v of G.vortices)scene.remove(v.g);G.vortices=[];
  if(MT){scene.remove(MT.g);MT=null}restoreMap();for(const n of NUKES)scene.remove(n.g);NUKES.length=0;if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
- G.timers=[];if(FLOOD){scene.remove(FLOOD.m);FLOOD=null}G.darkT=0;darkK=0;updateSky(0);
+ G.timers=[];if(FLOOD){scene.remove(FLOOD.m);FLOOD=null}G.darkT=0;darkK=0;SKY.setHex(0x9fd3ff);updateSky(0);
  if(G.dmgs){G.dmgs.forEach(d=>d.el.remove());G.dmgs=[]}
  $('#feed').innerHTML='';$('#hud').classList.add('hide');$('#touch').classList.add('hide');$('#pause').classList.add('hide');
  $('#lobby').classList.remove('hide');G.state='lobby';closeChar();buildLobby();if(document.pointerLockElement)document.exitPointerLock();refreshPreview();

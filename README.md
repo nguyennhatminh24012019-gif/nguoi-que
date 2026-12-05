@@ -7,7 +7,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 - **Vũ khí**: 👊 Nắm Đấm · 🗡️ Kiếm · 🔨 Búa Tạ · 🔱 Giáo · 🔫 Súng · 💣 Bom (đổi trong trận bằng **Q**)
 - **Sức mạnh**, chọn 4 trong 11 (phím 1–4), **không có thời gian hồi chiêu**: bấm lúc nào dùng lúc đó:
   🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen · 🌋 **Núi Diệt Thế** (núi lửa phá nát map và hạ gục mọi bot, bạn thì không sao; map tự hồi phục sau 25 giây) · ☢️ **Bom Nguyên Tử** (thả bom xuống 5 bot ngẫu nhiên, mỗi quả nổ thành nấm mây và hạ gục bot đó)
-- Luôn có **10 bot** đối thủ; chọn độ khó (Dễ / Thường / Khó)
+- Luôn có **10 bot** đối thủ; chọn độ khó (Dễ / Thường / Khó / 😈 **Ác Mộng**: bot cực nhanh, đỡ đòn giỏi, 170 máu, đều dùng chiêu nhân vật, bầu trời đỏ máu)
 
 ## Nhân vật (nút 👤 góc trên bên trái, hoặc phím C, đổi được cả trong trận)
 | Nhân vật | Phong cách | Chiêu 1–4 |
@@ -22,7 +22,7 @@ Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol h
 
 ## Trong trận
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
-- Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G**: sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong 20 giây (bot chỉ 12 giây)
+- Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G**: sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **10 phút** (bot chỉ 12 giây)
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
 - Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
 
