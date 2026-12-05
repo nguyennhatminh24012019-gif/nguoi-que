@@ -603,7 +603,7 @@ function dash(f,mx,mz){
  burst(f.pos.clone().add(new V3(0,.2,0)),6,0xdddddd,3,.2,.35,0,0);
 }
 function awaken(f){
- f.awakenT=12;f.ult=0;SFX.awaken();ring(f.pos,6,f.color,.5);burst(f.center(),30,new THREE.Color(f.color).getHex(),10,.18,.6,2);
+ f.awakenT=f.isPlayer?20:12;f.ult=0;SFX.awaken();ring(f.pos,6,f.color,.5);burst(f.center(),30,new THREE.Color(f.color).getHex(),10,.18,.6,2);
  aoe(f,f.center(),4.5,5,14,6,false,'✨',[f],{unblockable:true});
  if(f.isPlayer){showCenter('THỨC TỈNH!',1.5);flash(.5)}else floatText(f,'THỨC TỈNH!','#ffd166',26);
 }
@@ -1012,7 +1012,7 @@ function buildWeaponHud(){const W=WEAPONS[player.weapon];$('#weap .ic').textCont
 function updateHud(dt){
  const p=player;
  $('#hpBar i').style.width=(p.hp/p.maxHp*100)+'%';$('#hpBar b').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
- $('#ultBar i').style.width=(p.awakenT>0?p.awakenT/12*100:p.ult)+'%';$('#ultBar').classList.toggle('full',p.ult>=100);
+ $('#ultBar i').style.width=(p.awakenT>0?p.awakenT/20*100:p.ult)+'%';$('#ultBar').classList.toggle('full',p.ult>=100);
  $('#ultTxt').textContent=p.awakenT>0?'✨ ĐANG THỨC TỈNH ✨':p.ult>=100?'BẤM G ĐỂ THỨC TỈNH!':'';
  [...$('#skills').children].forEach((el,i)=>{const k=p.powers[i],cd=p.cds[k],P=POWERS[k];el.querySelector('.cd').style.height=(cd/P.cd*100)+'%';el.querySelector('.n').textContent=cd>0?Math.ceil(cd):''});
  const W=WEAPONS[p.weapon];$('#weap .am').textContent=W.type==='gun'?(p.reloadT>0?'Đang nạp đạn...':p.ammo+' / '+W.ammo):'';
