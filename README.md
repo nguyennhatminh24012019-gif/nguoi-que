@@ -15,8 +15,8 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | 🎨 Tự Do | dùng 4 sức mạnh tự chọn | — |
 | 🟢 Wild Spoken | siêu năng lực, điều khiển đá | Ném Đá · Bóp Nát · Bão Tâm Linh · Mưa Thiên Thạch |
 | 👊 The Godly Estravol | anh hùng nắm đấm | Liên Hoàn Quyền · Một Cú Đấm · Sóng Chấn Động · Móc Lên Trời |
-| 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
-| 🌊 The Dark Sea 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Nói (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Tasr (AK-47 trên trời bắn bot) |
+| 🌑 Eclipse Animations | chiêu cuối huỷ diệt | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Nói (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Tasr (AK-47 trên trời bắn bot) |
+| 🌊 The Dark Sea 🔒 | ninja bóng tối, **mở khoá sau 2 lần hạ gục** | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
 
 Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol hoặc Eclipse.
 

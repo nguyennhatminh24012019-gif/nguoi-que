@@ -242,10 +242,11 @@ const CHARS={
  custom:{name:'Tự Do',icon:'🎨',desc:'Tự chọn 4 sức mạnh ở sảnh',moves:null},
  wild:{name:'Wild Spoken',icon:'🟢',desc:'Siêu năng lực tâm linh, điều khiển đá',moves:['ws_rock','ws_crush','ws_storm','ws_meteor']},
  godly:{name:'The Godly Estravol',icon:'👊',desc:'Anh hùng nắm đấm, mạnh thuần tuý',moves:['godly_flurry','godly_punch','godly_shove','godly_upper']},
- eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']},
- dark:{name:'The Dark Sea',icon:'🌊',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_tasr'],unlock:2}
+ eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_tasr']},
+ dark:{name:'The Dark Sea',icon:'🌊',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse'],unlock:2}
 };
 const CKEYS=Object.keys(CHARS);
+const ECL_MOVES=['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']; // bot dùng bộ chiêu ninja thường, không dùng chiêu huỷ diệt
 const totalKills=()=>+(localStorage.getItem('nqdt_kills')||0);
 const charUnlocked=k=>!CHARS[k].unlock||totalKills()>=CHARS[k].unlock;
 const COLORS=['#e63946','#f4a261','#ffd166','#06d6a0','#118ab2','#3a86ff','#8338ec','#ff006e','#222222','#f1f1f1','#8d5524','#7cb518'];
@@ -1147,7 +1148,7 @@ function startGame(){
  player=new Fighter({name,color:CFG.color,weapon:CFG.weapon,powers:CFG.powers,isPlayer:true});player.maxHp=player.hp=150;applyChar(player,CFG.char);
  G.fighters=[player];
  const names=[...BOTNAMES].sort(()=>Math.random()-.5);
- for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const ck=(NM||i%2===0)?pick(['wild','godly','eclipse']):null;const pw=ck?CHARS[ck].moves:PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
+ for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const ck=(NM||i%2===0)?pick(['wild','godly','eclipse']):null;const pw=ck?(ck==='eclipse'?ECL_MOVES:CHARS[ck].moves):PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
   const b=new Fighter({name:names[i%names.length],color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';if(NM){b.maxHp=b.hp=DIFF.nightmare.hp;b.ult=rand(0,60)}G.fighters.push(b)}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
  camYaw=player.yaw;camPitch=.25;
