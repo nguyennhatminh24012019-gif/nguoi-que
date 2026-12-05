@@ -421,7 +421,7 @@ function spawnPoint(){
  return new V3(rand(-40,40),0,rand(-40,40));
 }
 function respawn(f){
- f.dead=false;f.hp=f.maxHp;f.awkAnim=0;f.state='free';f.vel.set(0,0,0);f.pos.copy(spawnPoint());f.invulnT=1.6;f.frozenT=0;f.fireT=0;f.stormT=0;f.shieldT=0;if(!f.isPlayer)f.awakenT=0;f.slamming=false;f.model.root.visible=true;f.model.ice.visible=false;
+ f.dead=false;f.hp=f.maxHp;f.awkAnim=0;f.state='free';f.vel.set(0,0,0);f.pos.copy(spawnPoint());f.invulnT=1.6;f.frozenT=0;f.fireT=0;f.stormT=0;f.shieldT=0;if(!f.isPlayer)f.awakenT=0;f.slamming=false;f.model.root.visible=true;f.model.root.scale.setScalar(1);f.model.ice.visible=false;
  f.yaw=Math.atan2(-f.pos.x,-f.pos.z);if(f.isPlayer){camYaw=f.yaw;showCenter('')}
  if(WEAPONS[f.weapon].type==='gun'){f.ammo=WEAPONS.gun.ammo;f.reloadT=0}
  for(let i=0;i<20;i++)fx({pos:f.pos.clone().add(new V3(rand(-.8,.8),rand(0,2.2),rand(-.8,.8))),vel:new V3(0,rand(2,5),0),color:0xffffff,size:.15,life:.6,add:1});
@@ -607,16 +607,32 @@ function dash(f,mx,mz){
 const AWK_T=1.5;
 function awaken(f){
  f.awakenT=f.isPlayer?AWAKEN_PLAYER:12;f.ult=0;SFX.awaken();
- f.awkAnim=AWK_T;f.state='cast';f.stateT=AWK_T;f.invulnT=Math.max(f.invulnT,AWK_T+.2);f.vel.x=0;f.vel.z=0;
+ const godly=f.char==='godly',dark=f.char==='dark';
+ f.awkDur=godly?2.8:AWK_T;
+ f.awkAnim=f.awkDur;f.state='cast';f.stateT=f.awkDur;f.invulnT=Math.max(f.invulnT,f.awkDur+.3);f.vel.x=0;f.vel.z=0;
+ if(godly){showCenter('🔥 LỬA KHỔNG LỒ 🔥',f.awkDur);tone(70,2.5,'sawtooth',.1,.6)}
+ if(dark){ // bom rơi xuống giết hết bot lẫn chính mình; mình "chết" nhưng hồi sinh ngay nên không tính
+  showCenter('☢️ BOM RƠI XUỐNG TẤT CẢ ☢️',AWK_T);tone(1500,1.3,'sine',.07,.25);
+  G.fighters.filter(t=>t!==f&&!t.dead&&!t.nuked).forEach((t,i)=>dropNuke(f,t,i*.06));
+  dropNuke(f,null,.1,f.pos.clone());
+  later(1.55,()=>{if(f.dead)return;ragdoll(f,new V3(rand(-1,1),0,rand(-1,1)).normalize());SFX.die();f.model.root.visible=false;f.invulnT=Math.max(f.invulnT,1);
+   ring(f.pos,12,0xffe0a0,.6);for(let i=0;i<20;i++)fx({pos:f.pos.clone().add(new V3(rand(-.8,.8),rand(0,2.2),rand(-.8,.8))),vel:new V3(0,rand(2,5),0),color:0xffffff,size:.15,life:.6,add:1});
+   later(.6,()=>{f.model.root.visible=true;f.state='free';f.vel.set(0,0,0);if(f.isPlayer)showCenter('')})});
+ }
  const col=new THREE.Color(f.color).getHex();
  // 3 làn sóng xung kích nối nhau, rồi nổ tung ở cuối
  ring(f.pos,5,col,.5);later(.35,()=>ring(f.pos,8,0xffffff,.55));later(.7,()=>ring(f.pos,11,col,.6));
- later(AWK_T-.1,()=>{if(f.dead)return;ring(f.pos,14,0xffd166,.7);burst(f.center(),70,col,16,.22,.9,3);burst(f.center(),30,0xffffff,12,.15,.6,3);
+
+ later(f.awkDur-.1,()=>{if(f.dead)return;if(f.char==='dark')return;if(f.char==='godly')f.model.root.scale.setScalar(1);ring(f.pos,14,0xffd166,.7);burst(f.center(),70,col,16,.22,.9,3);burst(f.center(),30,0xffffff,12,.15,.6,3);
   aoe(f,f.center(),5.5,6,16,7,false,'✨',[f],{unblockable:true});SFX.boom(dist(f));G.shake=Math.max(G.shake,distShake(f.pos,.9));if(f.isPlayer)flash(.7)});
- if(f.isPlayer){G.slow=.5;showCenter('✨ THỨC TỈNH ✨',AWK_T+.4)}else floatText(f,'THỨC TỈNH!','#ffd166',26);
+ if(f.isPlayer&&!godly&&!dark){G.slow=.5;showCenter('✨ THỨC TỈNH ✨',AWK_T+.4)}else floatText(f,'THỨC TỈNH!','#ffd166',26);
 }
 function awakenAnim(f,dt){ // hiệu ứng trong lúc biến hình: cột sáng, tia xoáy hút vào, thân phát sáng
- f.awkAnim-=dt;const k=1-f.awkAnim/AWK_T,col=new THREE.Color(f.color).getHex();
+ f.awkAnim-=dt;const D=f.awkDur||AWK_T,k=1-f.awkAnim/D,col=new THREE.Color(f.color).getHex();
+ if(f.char==='godly'){const e=Math.min(1,k*1.25);f.model.root.scale.setScalar(1+e*3.2);
+  for(let i=0;i<5;i++){const a=rand(0,Math.PI*2),r=rand(0,1+e*3.5);fx({geo:'c',pos:f.pos.clone().add(new V3(Math.cos(a)*r,rand(0,2+e*9),Math.sin(a)*r)),sc:new V3(rand(.5,1.4)*(1+e*2),rand(2,4)*(1+e*2.5),rand(.5,1.4)*(1+e*2)),vel:new V3(0,rand(3,7),0),color:pick([0xff3300,0xff7700,0xffbb00]),life:.35,add:1,op:.3})}
+  fx({geo:'c',pos:f.pos.clone().add(new V3(0,2+e*5,0)),sc:new V3(1.5+e*5,4+e*11,1.5+e*5),color:0xff5500,life:.1,add:1,op:.22});
+  if(f.awkAnim<=0)f.model.root.scale.setScalar(1)}
  for(let i=0;i<4;i++){const a=rand(0,Math.PI*2),r=rand(3,6)*(1-k*.5);fx({pos:f.pos.clone().add(new V3(Math.cos(a)*r,rand(.1,3),Math.sin(a)*r)),vel:new V3(-Math.cos(a)*r*2.2,rand(-.5,2),-Math.sin(a)*r*2.2),color:i%2?0xffffff:col,size:.14,life:.45,add:1})}
  fx({geo:'c',pos:f.pos.clone().add(new V3(0,6,0)),sc:new V3(.6+k*1.2,12,.6+k*1.2),color:col,life:.12,add:1,op:.45});
  if(f.isPlayer){camera.fov=68+Math.sin(k*Math.PI)*-10+k*8;camera.updateProjectionMatrix();G.shake=Math.max(G.shake,.05+k*.25)}
@@ -932,7 +948,7 @@ function updateFighter(f,inp,dt){
  if(f.awkAnim>0){awakenAnim(f,dt);if(f.awkAnim<=0&&f.isPlayer){camera.fov=68;camera.updateProjectionMatrix()}}
  if(aw){f.awakenT-=dt;if(Math.random()<.6)fx({pos:f.pos.clone().add(new V3(rand(-.6,.6),rand(0,2.2),rand(-.6,.6))),vel:new V3(0,rand(2,4),0),color:f.color,size:.13,life:.5,add:1})}
  const mat=f.model.mat;
- if(f.flashT>0)mat.emissive.setRGB(1,.2,.2);else if(f.awkAnim>0)mat.emissive.copy(f.baseColor).multiplyScalar(.8+(1-f.awkAnim/AWK_T)*1.6);else if(aw)mat.emissive.copy(f.baseColor).multiplyScalar(.7+Math.sin(G.time*8)*.2);else if(f.invulnT>0)mat.emissive.setScalar(.35*((G.time*12|0)%2));else mat.emissive.setScalar(0);
+ if(f.flashT>0)mat.emissive.setRGB(1,.2,.2);else if(f.awkAnim>0)mat.emissive.copy(f.baseColor).multiplyScalar(.8+(1-f.awkAnim/(f.awkDur||AWK_T))*1.6);else if(aw)mat.emissive.copy(f.baseColor).multiplyScalar(.7+Math.sin(G.time*8)*.2);else if(f.invulnT>0)mat.emissive.setScalar(.35*((G.time*12|0)%2));else mat.emissive.setScalar(0);
  // đóng băng
  if(f.frozenT>0){f.frozenT-=dt;f.model.ice.visible=f.frozenT>0;if(f.frozenT<=0)burst(f.center(),14,0xbde0fe,6,.15,.5,10,0);f.vel.x*=.85;f.vel.z*=.85;physics(f,dt);f.model.root.position.copy(f.pos);return}
  // trạng thái có thời hạn

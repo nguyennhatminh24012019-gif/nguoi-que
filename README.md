@@ -21,6 +21,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol hoặc Eclipse.
 
 ## Trong trận
+- Hoạt cảnh Thức Tỉnh riêng: **The Godly Estravol** hoá thành ngọn lửa khổng lồ; **The Dark Sea** gọi bom rơi xuống giết hết bot lẫn chính mình (bạn "chết" nhưng hồi sinh ngay, không tính lượt chết)
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
 - Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **10 phút** (bot không thức tỉnh được)
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
