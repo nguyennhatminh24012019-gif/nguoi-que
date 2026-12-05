@@ -9,6 +9,17 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
   🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen · 🌋 **Núi Diệt Thế** (núi lửa phá nát map và hạ gục mọi bot, bạn thì không sao; map tự hồi phục sau 25 giây) · ☢️ **Bom Nguyên Tử** (thả bom xuống 5 bot ngẫu nhiên, mỗi quả nổ thành nấm mây và hạ gục bot đó)
 - Luôn có **10 bot** đối thủ; chọn độ khó (Dễ / Thường / Khó)
 
+## Nhân vật (nút 👤 góc trên bên trái, hoặc phím C, đổi được cả trong trận)
+| Nhân vật | Phong cách | Chiêu 1–4 |
+|---|---|---|
+| 🎨 Tự Do | dùng 4 sức mạnh tự chọn | — |
+| 🟢 Wild Spoken | siêu năng lực, điều khiển đá | Ném Đá · Bóp Nát · Bão Tâm Linh · Mưa Thiên Thạch |
+| 👊 The Godly Estravol | anh hùng nắm đấm | Liên Hoàn Quyền · Một Cú Đấm · Sóng Chấn Động · Móc Lên Trời |
+| 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
+| 🌊 The Dark Sea 🔒 | chúa tể biển sâu, **mở khoá sau 2 lần hạ gục** | Sóng Thần · Xoáy Nước · Xúc Tu Vực Sâu · Đại Hồng Thuỷ |
+
+Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol hoặc Eclipse.
+
 ## Trong trận
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
 - Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G**: sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong 12 giây
@@ -25,6 +36,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | Shift | Lướt né |
 | 1 2 3 4 | Sức mạnh |
 | G | Thức tỉnh |
+| C | Chọn nhân vật |
 | Q / R | Đổi vũ khí / nạp đạn |
 | Tab | Bảng điểm |
 | Esc | Tạm dừng |
