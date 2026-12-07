@@ -29,6 +29,7 @@ Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol h
 - Bấm **Z**: **Thiên Phạt** — hoạt cảnh toàn màn hình: cận mặt bot gần tâm ngắm nhất, bạn hiện ra sau lưng nó, bot quay lại nhìn một lúc, bạn chém một nhát hất nó bay lên trời, bạn cầm kiếm chém liên hoàn rồi bot tan biến
 - Bấm **P**: **Địa Sát** — bạn dịch chuyển loạn xạ, chui xuống đất, trồi lên ngay dưới bot và chém bay đầu nó
 - Bấm **U**: **Ám Ảnh** — bạn tàng hình, hiện ra sau lưng bot, bẻ rời tay chân và đầu nó, chấn động hạ luôn 3 bot
+- Bấm **J**: **TON 618** — bot gần nhất bị thổi bay lên vũ trụ (toàn màn hình) rồi rơi vào hố đen TON 618
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
 - Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
 

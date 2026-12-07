@@ -1043,9 +1043,9 @@ function slash2D(big){const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height
  g.save();g.translate(x,y);g.rotate(a);g.shadowColor='#ff2a4d';g.shadowBlur=22;
  for(const[col,k]of[['#ff2a4d',1.7],['#ffffff',.7]]){g.fillStyle=col;g.beginPath();g.moveTo(-L/2,0);g.quadraticCurveTo(0,-w*k,L/2,0);g.quadraticCurveTo(0,w*k*.35,-L/2,0);g.fill()}
  g.restore()}
-function startFin(f){
+function startFin(f,near){
  if(FIN||GR||f.dead||f.awkAnim>0||G.time<(f.finReady||0))return false;
- const ap=f.aimPoint||f.pos;
+ const ap=near||f.aimPoint||f.pos;
  const t=G.fighters.filter(o=>o!==f&&!o.dead&&!o.nuked&&!o.heldBy).sort((a,b)=>a.pos.distanceTo(ap)-b.pos.distanceTo(ap))[0];
  if(!t)return false;
  const base=new V3(t.pos.x,groundAt(t.pos.x,t.pos.z,t.pos.y+1),t.pos.z);
@@ -1059,13 +1059,14 @@ function startFin(f){
 function endFin(){if(!FIN)return;const F=FIN,{f,t}=F;FIN=null;
  f.grabPose=null;f.cine=false;t.heldBy=null;t.cine=false;t.model.head.rotation.z=0;t.model.head.visible=true;
  fade(f,1);for(const k of['rU','lU','rT','lT'])t.model[k].visible=true;for(const o of F.extra||[])o.cine=false;
+ if(SPACE)SPACE.visible=false;if(F.type==='space'){t.model.root.rotation.set(0,t.yaw,0);t.model.root.scale.copy(F.scale)}
  setWeapon(f,F.weapon);f.pos.copy(F.home);f.vel.set(0,0,0);
  for(const o of G.fighters)o.model.root.visible=!o.dead;
  document.body.classList.remove('cine');cineCv().getContext('2d').clearRect(0,0,innerWidth*2,innerHeight*2);
  if(!f.dead&&f.state==='cast'){f.state='free';f.stateT=0}f.finReady=G.time+1.5}
 function finPlace(o,x,y,z){o.pos.set(x,y,z);o.vel.set(0,0,0);o.onGround=false;o.slamming=false;o.model.root.position.copy(o.pos);o.model.root.rotation.y=o.yaw}
 function updateFin(dt){
- if(!FIN)return;if(FIN.type==='head'){updateHead(dt);return}if(FIN.type==='ghost'){updateGhost(dt);return}
+ if(!FIN)return;if(FIN.type==='head'){updateHead(dt);return}if(FIN.type==='ghost'){updateGhost(dt);return}if(FIN.type==='space'){updateSpace(dt);return}
  const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
  if(f.dead||(t.dead&&F.ph<4)){endFin();return}
  F.fl=Math.max(0,(F.fl||0)-dt*3);flashEl().style.opacity=F.fl;
@@ -1218,6 +1219,81 @@ function updateGhost(dt){
    for(const o of F.extra)if(!o.dead){o.cine=false;o.invulnT=0;o.shieldT=0;o.lastHitDir=o.pos.clone().sub(f.pos).setY(0).normalize();kill(o,f,'💥')}
    next()}
  }else{f.grabPose='throw';finPlace(f,f.pos.x,B.y,f.pos.z);cam(7.2+F.T*.6,3.2+F.T*.4);if(F.T>1.6)endFin()}
+}
+// ---------------- PHÍM J: TON 618 (bot gần nhất bị thổi bay lên vũ trụ rồi rơi vào hố đen)
+const SP_Y=1500,SP_R=14,SP_FALL=7;let SPACE=null;
+function buildSpace(){
+ const g=new THREE.Group(),basic=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false,toneMapped:false},o));
+ g.add(new THREE.Mesh(new THREE.SphereGeometry(190,32,20),basic({color:0x02010a,side:THREE.BackSide})));
+ const st=[];for(let i=0;i<2200;i++){const v=new V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(185);st.push(v.x,v.y,v.z)}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(st,3));
+ g.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.7,sizeAttenuation:false,fog:false})));
+ // vân đĩa bồi tụ: trong trắng nóng, ngoài cam đỏ
+ const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+ const gr=x.createRadialGradient(256,256,0,256,256,256);
+ for(const[k,col]of[[0,'rgba(255,255,255,0)'],[.32,'rgba(255,255,255,0)'],[.37,'#fffbe8'],[.5,'#ffc04d'],[.7,'#ff5a14'],[.88,'rgba(150,20,0,.55)'],[1,'rgba(60,0,0,0)']])gr.addColorStop(k,col);
+ x.fillStyle=gr;x.fillRect(0,0,512,512);
+ for(let i=0;i<420;i++){const r=rand(90,250),a=rand(0,Math.PI*2);x.strokeStyle=i%3?'rgba(0,0,0,.35)':'rgba(255,240,200,.5)';x.lineWidth=rand(1,4);x.beginPath();x.arc(256,256,r,a,a+rand(.4,2.2));x.stroke()}
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ // toạ độ vân tính theo bán kính ngoài, nên vòng trong của đĩa rơi đúng vào vùng trắng nóng
+ const glow=(inner,outer,op)=>new THREE.Mesh(new THREE.RingGeometry(inner,outer,128,4),basic({map:tex,side:THREE.DoubleSide,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));
+ g.add(new THREE.Mesh(new THREE.SphereGeometry(SP_R,48,32),basic({color:0x000000})));
+ const tilt=new THREE.Group();tilt.rotation.set(-Math.PI/2+.12,.14,0);const disk=glow(SP_R*1.2,SP_R*3.4,1);tilt.add(disk);g.add(tilt);
+ const halo=glow(SP_R*1.02,SP_R*2,.75);g.add(halo); // ánh sáng bị bẻ cong quanh chân trời sự kiện
+ const photon=new THREE.Mesh(new THREE.TorusGeometry(SP_R*1.03,.18,8,128),basic({color:0xffe9c0}));g.add(photon);
+ g.userData={disk,halo,photon};scene.add(g);return g}
+function spaceText(a,title,sub,black){const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
+ if(black>0){g.fillStyle=`rgba(0,0,0,${Math.min(1,black)})`;g.fillRect(0,0,W,H)}
+ if(!(a>0))return;g.save();g.globalAlpha=Math.min(1,a);g.textAlign='center';g.fillStyle='#fff';g.shadowColor='#ff7a1a';g.shadowBlur=24;
+ g.font=`900 ${Math.min(76,W*.11)}px system-ui,sans-serif`;g.fillText(title,W/2,H*.22);
+ g.font=`600 ${Math.min(24,W*.038)}px system-ui,sans-serif`;g.fillText(sub,W/2,H*.84);g.restore()}
+function startSpace(f){
+ if(!startFin(f,f.pos))return false; // mượn khung điện ảnh của phím Z, chọn bot gần mình nhất
+ const F=FIN,t=F.t;F.type='space';F.fl=0;F.roll=0;flashEl().style.opacity=0;t.cine=false;setWeapon(f,F.weapon);
+ F.scale=t.model.root.scale.clone();
+ SPACE=SPACE||buildSpace();SPACE.position.set(F.base.x,SP_Y,F.base.z);SPACE.visible=false;
+ return true}
+function updateSpace(dt){
+ const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
+ if(f.dead||(t.dead&&F.ph<3)){endFin();return}
+ const next=()=>{F.ph++;F.T=0},fw=new V3(Math.sin(F.yaw),0,Math.cos(F.yaw)),side=new V3(fw.z,0,-fw.x),ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+ F.fl=Math.max(0,F.fl-dt*2.5);flashEl().style.opacity=F.fl;f.invulnT=Math.max(f.invulnT,.5);
+ for(const o of G.fighters)o.model.root.visible=!o.dead&&(o===t||(o===f&&F.ph<2));
+ finPlace(f,F.home.x,F.home.y,F.home.z);
+ if(!t.dead){t.invulnT=.2;t.state='cast';t.stateT=.3;t.heldBy=f}
+ const u=SPACE.userData,H=SPACE.position;
+ u.disk.rotation.z-=dt*.9;u.photon.lookAt(camera.position);u.halo.lookAt(camera.position);
+ if(F.ph===0){ // rung lên, chuẩn bị bay
+  t.yaw=F.yaw;finPlace(t,B.x+rand(-.06,.06),B.y+ease(F.T/.9)*1.2,B.z+rand(-.06,.06));
+  F.cam.copy(B).addScaledVector(fw,6).addScaledVector(side,2.5).add(new V3(0,1.6,0));F.look.copy(t.center());
+  if(Math.random()<.8)fx({pos:B.clone().add(new V3(rand(-1.2,1.2),.1,rand(-1.2,1.2))),vel:new V3(0,rand(3,8),0),color:0xb44dff,size:.14,life:.6,add:1});
+  spaceText(0);
+  if(F.T>1){ring(B,10,0xffffff,.5);burst(B.clone().add(new V3(0,.5,0)),40,0xb08968,14,.28,.8,12,0);SFX.boom(0);G.shake=.8;next()}
+ }else if(F.ph===1){ // phóng thẳng lên trời, trời tối dần
+  const k=Math.min(1,F.T/1.7),y=B.y+1.2+150*k*k;t.yaw=F.yaw+F.T*6;finPlace(t,B.x,y,B.z);
+  F.cam.copy(B).addScaledVector(fw,9).addScaledVector(side,3);F.cam.y=Math.max(B.y+2,y-9);F.look.copy(t.center());
+  for(let i=0;i<3;i++)fx({pos:t.center().add(new V3(rand(-.4,.4),rand(-3,-.5),rand(-.4,.4))),color:i?0xffa040:0xffffff,size:.4,life:.4,add:1});
+  spaceText(0,'','',(k-.55)/.45);
+  if(F.T>1.8){SPACE.visible=true;tone(40,SP_FALL+1.5,'sawtooth',.13,.7);next()}
+ }else if(F.ph===2){ // trôi giữa vũ trụ rồi bị TON 618 hút vào, kéo dài như sợi mì
+  const k=Math.min(1,F.T/SP_FALL),from=new V3(-22,18,98),e=Math.pow(k,1.8),dist=from.length()*(1-e)+SP_R*.9*e;
+  const up=new V3(0,1,0),swirl=Math.pow(k,3)*2.2,dir=from.clone().normalize().applyAxisAngle(up,swirl);
+  const p=H.clone().addScaledVector(dir,dist),s=ease((k-.62)/.38),inward=dir.clone().negate();
+  finPlace(t,p.x,p.y,p.z);
+  const q=new THREE.Quaternion().setFromUnitVectors(up,inward),spin=new THREE.Quaternion().setFromAxisAngle(new V3(1,.4,.2).normalize(),F.T*3*(1-s));
+  t.model.root.quaternion.copy(spin.slerp(q,s));t.model.root.scale.set(F.scale.x*(1-.6*s),F.scale.y*(1+4*s),F.scale.z*(1-.6*s));
+  const cd=from.clone().normalize().applyAxisAngle(up,swirl*.85);
+  F.cam.copy(H).addScaledVector(cd,Math.max(50,dist+9));F.cam.y+=4+3*(1-k);F.look.copy(p).lerp(H,.25+.4*ease((k-.4)/.5));
+  if(Math.random()<.9)fx({pos:p.clone().addScaledVector(dir,rand(0,3)),vel:inward.clone().multiplyScalar(rand(4,14)),color:s>.3?0xff7a1a:0x9bd8ff,size:.12+.2*s,life:.5,add:1});
+  G.shake=Math.max(G.shake,.04+.3*k*k);
+  spaceText((F.T-.5)/.6,'TON 618','Hố đen siêu khối lượng · khoảng 66 tỷ lần Mặt Trời',1-F.T/.5);
+  if(F.T>SP_FALL){F.cam0=F.cam.clone();F.fl=.9;SFX.boom(0);SFX.die();G.shake=1;t.heldBy=null;t.invulnT=0;t.shieldT=0;t.noGore=true;kill(t,f,'🕳️');t.noGore=false;next()}
+ }else{ // hố đen nuốt chửng, camera lùi ra xa
+  t.model.root.visible=false;
+  F.cam.copy(F.cam0).sub(H).multiplyScalar(1+ease(F.T/2.2)*.9).add(H);F.look.copy(H);
+  spaceText(1,'TON 618',`${t.name||'Bot'} đã bị nuốt chửng`,(F.T-1.9)/.5);
+  if(F.T>2.4)endFin()
+ }
 }
 function updateVortices(dt){
  for(const v of G.vortices){v.t-=dt;v.tick-=dt;v.tor.rotation.z+=dt*8;v.tor.scale.setScalar(1+Math.sin(G.time*12)*.15);
@@ -1375,6 +1451,7 @@ function updateFighter(f,inp,dt){
    if(inp.fin&&startFin(f)){}
    else if(inp.head&&startHead(f)){}
    else if(inp.ghost&&startGhost(f)){}
+   else if(inp.space&&startSpace(f)){}
    else if(inp.awaken&&f.ult>=100&&!aw)awaken(f);
    else if(inp.power!=null)usePower(f,f.powers[inp.power]);
    else if(inp.reload&&WEAPONS[f.weapon].type==='gun')startReload(f);
@@ -1471,7 +1548,7 @@ function playerInput(){
  input.mx=mx;input.mz=mz;
  let power=null;for(let i=0;i<4;i++)if(press('Digit'+(i+1))||once['T'+i]){once['T'+i]=false;power=i}
  const inp={mx,mz,yaw:camYaw,m1:mouseL||T.m1,block:mouseR||keys.KeyF||T.block,jump:press('Space')||(once.Tj&&!(once.Tj=false)),dash:press('ShiftLeft')||press('ShiftRight')||(once.Td&&!(once.Td=false)),
-  power,awaken:press('KeyG')||(once.Tg&&!(once.Tg=false)),fin:press('KeyZ')||(once.Tz&&!(once.Tz=false)),head:press('KeyP')||(once.Tp&&!(once.Tp=false)),ghost:press('KeyU')||(once.Tu&&!(once.Tu=false)),reload:press('KeyR')};
+  power,awaken:press('KeyG')||(once.Tg&&!(once.Tg=false)),fin:press('KeyZ')||(once.Tz&&!(once.Tz=false)),head:press('KeyP')||(once.Tp&&!(once.Tp=false)),ghost:press('KeyU')||(once.Tu&&!(once.Tu=false)),space:press('KeyJ')||(once.Tv&&!(once.Tv=false)),reload:press('KeyR')};
  if(press('KeyQ')||(once.Tq&&!(once.Tq=false))){const i=(WKEYS.indexOf(p.weapon)+1)%WKEYS.length;if(p.state==='free'){setWeapon(p,WKEYS[i]);buildWeaponHud();SFX.click()}}
  p.aimPitch=camPitch*.8;
  return inp;
@@ -1517,7 +1594,7 @@ function updateHud(dt){
  $('#ultTxt').textContent=p.awakenT>0?`✨ ĐANG THỨC TỈNH ✨ ${Math.floor(p.awakenT/60)}:${String(Math.floor(p.awakenT%60)).padStart(2,'0')}`:p.ult>=100?'BẤM G ĐỂ THỨC TỈNH!':'';
  [...$('#skills').children].forEach((el,i)=>{const k=p.powers[i],cd=p.cds[k],P=POWERS[k];el.querySelector('.cd').style.height=(cd/P.cd*100)+'%';el.querySelector('.n').textContent=cd>0?Math.ceil(cd):''});
  const W=WEAPONS[p.weapon];$('#weap .am').textContent=W.type==='gun'?(p.reloadT>0?'Đang nạp đạn...':p.ammo+' / '+W.ammo):'';
- $('#kd').innerHTML=`⚔️ ${p.kills} hạ gục · 💀 ${p.deaths}<br><small>Tab: bảng điểm · Q: đổi vũ khí · Z: Thiên Phạt · P: Địa Sát · U: Ám Ảnh · C: nhân vật</small>`;
+ $('#kd').innerHTML=`⚔️ ${p.kills} hạ gục · 💀 ${p.deaths}<br><small>Tab: bảng điểm · Q: đổi vũ khí · Z: Thiên Phạt · P: Địa Sát · U: Ám Ảnh · J: TON 618 · C: nhân vật</small>`;
  if(centerT>0){centerT-=dt;if(centerT<=0)showCenter('')}
  if(p.dead)$('#center').innerHTML=`BẠN ĐÃ BỊ HẠ GỤC<small>Hồi sinh sau ${Math.ceil(p.respawnT)}...</small>`;
  const showBoard=keys.Tab||T.board;$('#board').classList.toggle('hide',!showBoard);
@@ -1607,7 +1684,7 @@ if(isTouch){
  document.body.classList.add('touch');
  const tc=$('#touch');
  tc.innerHTML='<div id="joy"><i></i></div>';
- const btns=[['ĐÁNH','m1',90,110,30,30],['ĐỠ','block',62,190,124,22],['NHẢY','Tj',62,30,128,22],['LƯỚT','Td',56,110,150,22],['1','T0',50,30,200,0],['2','T1',50,88,214,0],['3','T2',50,146,228,0],['4','T3',50,204,240,0],['G','Tg',50,22,262,0],['Z','Tz',50,80,276,0],['P','Tp',50,138,290,0],['U','Tu',50,196,302,0],['Q','Tq',44,206,24,0],['☰','pause',40,14,14,0,1],['📋','board',40,64,14,0,1]];
+ const btns=[['ĐÁNH','m1',90,110,30,30],['ĐỠ','block',62,190,124,22],['NHẢY','Tj',62,30,128,22],['LƯỚT','Td',56,110,150,22],['1','T0',50,30,200,0],['2','T1',50,88,214,0],['3','T2',50,146,228,0],['4','T3',50,204,240,0],['G','Tg',50,22,262,0],['Z','Tz',50,80,276,0],['P','Tp',50,138,290,0],['U','Tu',50,196,302,0],['J','Tv',50,80,334,0],['Q','Tq',44,206,24,0],['☰','pause',40,14,14,0,1],['📋','board',40,64,14,0,1]];
  for(const[l,k,s,r,b,_,top]of btns){const d=document.createElement('div');d.className='tbtn';d.textContent=l;Object.assign(d.style,{width:s+'px',height:s+'px',right:r+'px'});if(top){d.style.top=b+'px'}else d.style.bottom=b+'px';tc.appendChild(d);
   d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();d.classList.add('dn');if(k==='m1')T.m1=true;else if(k==='block')T.block=true;else if(k==='board')T.board=true;else if(k==='pause')setPause(G.state!=='pause');else once[k]=true});
   const up=e=>{d.classList.remove('dn');if(k==='m1')T.m1=false;if(k==='block')T.block=false;if(k==='board')T.board=false};d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);d.addEventListener('pointerleave',up)}
@@ -1650,7 +1727,7 @@ function playStep(dt){
   if(press('Escape')&&isTouch)setPause(true);
   for(const k in once)if(!k.startsWith('T'))once[k]=false;
 }
-window.__dbg={G,damage,awaken,openChar,closeChar,applyChar,CHARS,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderer.render(scene,camera)}};
+window.__dbg={get FIN(){return FIN},G,damage,awaken,openChar,closeChar,applyChar,CHARS,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderer.render(scene,camera)}};
 loop();
 </script>
 </body>
