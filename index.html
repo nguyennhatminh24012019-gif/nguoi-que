@@ -243,7 +243,7 @@ const CHARS={
  wild:{name:'Wild Spoken',icon:'🟢',desc:'Siêu năng lực tâm linh, điều khiển đá',moves:['ws_rock','ws_crush','ws_storm','ws_meteor']},
  godly:{name:'The Godly Estravol',icon:'👊',desc:'Anh hùng nắm đấm, mạnh thuần tuý',moves:['godly_flurry','godly_punch','godly_shove','godly_upper']},
  eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']},
- dark:{name:'The Eternal Lord',icon:'🌊',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_grab'],unlock:2}
+ dark:{name:'The Eternal Lord',icon:'👑',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_grab'],unlock:2}
 };
 const CKEYS=Object.keys(CHARS);
 const ECL_MOVES=['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']; // bot dùng bộ chiêu ninja thường, không dùng chiêu huỷ diệt
@@ -473,7 +473,7 @@ function damage(t,src,dmg,o={}){
  const tc=t.center(),dP=t===player?null:(player?player.pos.distanceTo(t.pos):null);
  if(t.shieldT>0){burst(tc,6,0x7df9ff,5,.1,.3,0);SFX.block(dP);return false}
  if(src&&!src.isPlayer)dmg*=DIFFNOW().dmg;
- if(src&&src.awakenT>0)dmg*=1.5;
+ if(src&&src.awakenT>0)dmg*=2; // thức tỉnh: x2 sát thương
  const from=o.from||(src?src.pos:t.pos);
  const toSrc=new V3(from.x-t.pos.x,0,from.z-t.pos.z);
  const frontal=toSrc.lengthSq()>.01&&t.fwd().angleTo(toSrc.normalize())<1.25;
