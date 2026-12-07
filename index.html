@@ -984,13 +984,13 @@ function startFin(f){
  const base=new V3(t.pos.x,groundAt(t.pos.x,t.pos.z,t.pos.y+1),t.pos.z);
  // chọn hướng quay cận mặt không bị tường/cột che
  let yaw=Math.atan2(f.pos.x-base.x,f.pos.z-base.z);
- for(let i=0;i<8;i++){const a=yaw+i*Math.PI/4;let ok=true;for(let d=.8;d<=3.2;d+=.4){const x=base.x+Math.sin(a)*d,z=base.z+Math.cos(a)*d;if(Math.abs(x)>A-.5||Math.abs(z)>A-.5||insideSolid(new V3(x,base.y+1.9,z))){ok=false;break}}if(ok){yaw=a;break}}
+ for(let i=0;i<8;i++){const a=yaw+i*Math.PI/4;let ok=true;for(let d=-2.2;d<=3.2;d+=.4){const x=base.x+Math.sin(a)*d,z=base.z+Math.cos(a)*d;if(Math.abs(x)>A-.5||Math.abs(z)>A-.5||insideSolid(new V3(x,base.y+1.9,z))){ok=false;break}}if(ok){yaw=a;break}}
  FIN={f,t,ph:0,T:0,base,yaw,home:f.pos.clone(),weapon:f.weapon,n:0,next:0,cam:new V3(),look:new V3()};
- f.state='cast';f.stateT=20;f.invulnT=Math.max(f.invulnT,8);t.shieldT=0;t.frozenT=0;t.cine=true;
+ f.state='cast';f.stateT=20;f.invulnT=Math.max(f.invulnT,8);t.shieldT=0;t.frozenT=0;t.cine=true;f.cine=true;setWeapon(f,'sword');f.model.weapon.scale.setScalar(1.4);
  const c=cineCv();c.width=innerWidth;c.height=innerHeight;c.style.opacity=1;
  document.body.classList.add('cine');cineFlash();tone(70,1.4,'sawtooth',.12,.5);return true}
 function endFin(){if(!FIN)return;const F=FIN,{f,t}=F;FIN=null;
- f.grabPose=null;t.heldBy=null;t.cine=false;t.model.head.rotation.z=0;
+ f.grabPose=null;f.cine=false;t.heldBy=null;t.cine=false;t.model.head.rotation.z=0;
  setWeapon(f,F.weapon);f.pos.copy(F.home);f.vel.set(0,0,0);
  for(const o of G.fighters)o.model.root.visible=!o.dead;
  document.body.classList.remove('cine');cineCv().getContext('2d').clearRect(0,0,innerWidth*2,innerHeight*2);
@@ -1002,19 +1002,25 @@ function updateFin(dt){
  F.fl=Math.max(0,(F.fl||0)-dt*3);flashEl().style.opacity=F.fl;
  const next=()=>{F.ph++;F.T=0};
  const fw=new V3(Math.sin(F.yaw),0,Math.cos(F.yaw)),side=new V3(fw.z,0,-fw.x),SKYH=16;
- for(const o of G.fighters)o.model.root.visible=(o===t&&F.ph<4)||(o===f&&F.ph>=2);
+ for(const o of G.fighters)o.model.root.visible=(o===t&&F.ph<4)||(o===f&&(F.ph>0||F.T>.45));
  f.invulnT=Math.max(f.invulnT,.5);
- if(F.ph<4){t.invulnT=.2;t.state='cast';t.stateT=.3;t.yaw=F.yaw}
- if(F.ph===0){ // cận mặt bot, đầu nghiêng 10 độ
-  finPlace(t,B.x,B.y,B.z);const k=Math.min(1,F.T/1.6),tilt=Math.min(1,Math.max(0,(F.T-.35)/.5));
-  F.roll=tilt*10*Math.PI/180;t.model.head.rotation.z=F.roll;t.model.head.rotation.x=-tilt*10*Math.PI/180;
-  F.cam.copy(B).addScaledVector(fw,2.3-.8*k).add(new V3(0,1.95,0));F.look.copy(B).add(new V3(0,1.95,0));
-  if(F.T>1.7){F.roll=0;t.cine=false;t.model.head.rotation.z=0;t.heldBy=f;ring(B,7,0xffffff,.4);burst(B.clone().add(new V3(0,.4,0)),30,0xb08968,10,.25,.6,10,0);G.shake=.5;SFX.heavy(0);cineFlash();next()}
+ if(F.ph<4){t.invulnT=.2;t.state='cast';t.stateT=.3;t.yaw=F.yaw+(F.turn||0)}
+ if(F.ph===0){ // cận mặt bot -> mình hiện ra phía sau -> bot quay lại nhìn
+  const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+  const tilt=ease((F.T-.35)/.5),turn=ease((F.T-1.5)/.55),pull=ease((F.T-1.5)/.8);
+  F.turn=Math.PI*turn;t.yaw=F.yaw+F.turn;finPlace(t,B.x,B.y,B.z);
+  F.roll=tilt*(1-turn)*10*Math.PI/180;t.model.head.rotation.z=F.roll;t.model.head.rotation.x=-F.roll;
+  const mine=B.clone().addScaledVector(fw,-1.7).addScaledVector(side,.8);
+  f.yaw=Math.atan2(B.x-mine.x,B.z-mine.z);finPlace(f,mine.x,B.y,mine.z);
+  if(F.T>.45&&!F.shown){F.shown=true;burst(mine.clone().add(new V3(0,1.2,0)),16,0x222222,4,.2,.45,0,0);tone(55,.9,'sawtooth',.14,.6)}
+  F.cam.copy(B).addScaledVector(fw,2.7-.4*ease(F.T/1.4)-.6*pull).addScaledVector(side,-.2+4.4*pull).add(new V3(0,2+.2*pull,0));
+  F.look.copy(B).addScaledVector(fw,-.85*pull).addScaledVector(side,.4*pull).add(new V3(0,1.85-.35*pull,0));
+  if(F.T>3){F.roll=0;F.turn=Math.PI;f.cine=false;f.grabPose='wind';t.cine=false;t.model.head.rotation.z=0;t.heldBy=f;ring(B,7,0xffffff,.4);burst(B.clone().add(new V3(0,.4,0)),30,0xb08968,10,.25,.6,10,0);G.shake=.5;SFX.heavy(0);cineFlash();next()}
  }else if(F.ph===1){ // bot bay lên trời
   t.heldBy=f;const k=Math.min(1,F.T/.9),e=1-Math.pow(1-k,3);finPlace(t,B.x,B.y+SKYH*e,B.z);
   fx({pos:t.center().add(new V3(rand(-.4,.4),-1,rand(-.4,.4))),color:0xffffff,size:.35,life:.45,add:1,op:.7});
   F.cam.copy(B).addScaledVector(fw,7).addScaledVector(side,2).add(new V3(0,1.2+e*6,0));F.look.copy(t.center());
-  if(F.T>1.05){setWeapon(f,'sword');f.model.weapon.scale.setScalar(1.9);f.grabPose='wind';finPlace(f,B.x+side.x*3,B.y+SKYH,B.z+side.z*3);SFX.awaken();next()}
+  if(F.T>1.05){f.model.weapon.scale.setScalar(1.9);f.grabPose='wind';finPlace(f,B.x+side.x*3,B.y+SKYH,B.z+side.z*3);SFX.awaken();next()}
  }else if(F.ph===2){ // cầm kiếm chém liên hoàn
   t.heldBy=f;const y=B.y+SKYH;finPlace(t,B.x+rand(-.12,.12),y+rand(-.12,.12),B.z+rand(-.12,.12));
   if(F.T<.45){ // giơ kiếm
@@ -1175,7 +1181,7 @@ function updateFighter(f,inp,dt){
  if(f.awkAnim>0){awakenAnim(f,dt);if(f.awkAnim<=0&&f.isPlayer){camera.fov=68;camera.updateProjectionMatrix()}}
  if(aw){f.awakenT-=dt;if(f.awakenT<=0)endAwakenFx(f);if(Math.random()<.6)fx({pos:f.pos.clone().add(new V3(rand(-.6,.6),rand(0,2.2),rand(-.6,.6))),vel:new V3(0,rand(2,4),0),color:f.color,size:.13,life:.5,add:1})}
  const mat=f.model.mat;
- if(f.flashT>0)mat.emissive.setRGB(1,.2,.2);else if(f.awkAnim>0)mat.emissive.copy(f.baseColor).multiplyScalar(.8+(1-f.awkAnim/(f.awkDur||AWK_T))*1.6);else if(aw)mat.emissive.copy(f.baseColor).multiplyScalar(.7+Math.sin(G.time*8)*.2);else if(f.invulnT>0)mat.emissive.setScalar(.35*((G.time*12|0)%2));else mat.emissive.setScalar(0);
+ if(f.flashT>0)mat.emissive.setRGB(1,.2,.2);else if(f.awkAnim>0)mat.emissive.copy(f.baseColor).multiplyScalar(.8+(1-f.awkAnim/(f.awkDur||AWK_T))*1.6);else if(aw)mat.emissive.copy(f.baseColor).multiplyScalar(.7+Math.sin(G.time*8)*.2);else if(f.invulnT>0&&!FIN)mat.emissive.setScalar(.35*((G.time*12|0)%2));else mat.emissive.setScalar(0);
  // đóng băng
  if(f.frozenT>0){f.frozenT-=dt;f.model.ice.visible=f.frozenT>0;if(f.frozenT<=0)burst(f.center(),14,0xbde0fe,6,.15,.5,10,0);f.vel.x*=.85;f.vel.z*=.85;physics(f,dt);f.model.root.position.copy(f.pos);return}
  // trạng thái có thời hạn
