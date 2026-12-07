@@ -16,13 +16,13 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | 🟢 Wild Spoken | siêu năng lực, điều khiển đá | Ném Đá · Bóp Nát · Bão Tâm Linh · Mưa Thiên Thạch |
 | 👊 The Godly Estravol | anh hùng nắm đấm | Liên Hoàn Quyền · Một Cú Đấm · Sóng Chấn Động · Móc Lên Trời |
 | 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
-| 🌊 The Dark Sea 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Nói (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Lethal Ground Chine (cúi xuống tóm 1 bot, lôi nó trên mặt đất cày thành vệt đất, mỗi lần giết 1 bot) |
+| 🌊 The Eternal Lord 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Nói (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Lethal Ground Chine (cúi xuống tóm 1 bot, lôi nó trên mặt đất cày thành vệt đất, mỗi lần giết 1 bot) |
 
 Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol hoặc Eclipse.
 
 ## Trong trận
 - Hạ gục ai thì máu bắn tung toé và để lại vũng máu trên sân
-- Hoạt cảnh Thức Tỉnh riêng: **The Godly Estravol** hoá thành ngọn lửa khổng lồ; **The Dark Sea** cầm kiếm chạy quanh map chém hạ hết bot rồi bom nguyên tử dội xuống chỗ bot (trừ ngay nửa máu lúc bấm G)
+- Hoạt cảnh Thức Tỉnh riêng: **The Godly Estravol** hoá thành ngọn lửa khổng lồ; **The Eternal Lord** cầm kiếm chạy quanh map chém hạ hết bot rồi bom nguyên tử dội xuống chỗ bot (trừ ngay nửa máu lúc bấm G)
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
 - Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×1.5, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **10 phút** (bot không thức tỉnh được)
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
