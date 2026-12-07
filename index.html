@@ -1019,14 +1019,15 @@ function startFin(f){
  const c=cineCv();c.width=innerWidth;c.height=innerHeight;c.style.opacity=1;
  document.body.classList.add('cine');cineFlash();tone(70,1.4,'sawtooth',.12,.5);return true}
 function endFin(){if(!FIN)return;const F=FIN,{f,t}=F;FIN=null;
- f.grabPose=null;f.cine=false;t.heldBy=null;t.cine=false;t.model.head.rotation.z=0;
+ f.grabPose=null;f.cine=false;t.heldBy=null;t.cine=false;t.model.head.rotation.z=0;t.model.head.visible=true;
  setWeapon(f,F.weapon);f.pos.copy(F.home);f.vel.set(0,0,0);
  for(const o of G.fighters)o.model.root.visible=!o.dead;
  document.body.classList.remove('cine');cineCv().getContext('2d').clearRect(0,0,innerWidth*2,innerHeight*2);
  if(!f.dead&&f.state==='cast'){f.state='free';f.stateT=0}f.finReady=G.time+1.5}
 function finPlace(o,x,y,z){o.pos.set(x,y,z);o.vel.set(0,0,0);o.onGround=false;o.slamming=false;o.model.root.position.copy(o.pos);o.model.root.rotation.y=o.yaw}
 function updateFin(dt){
- if(!FIN)return;const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
+ if(!FIN)return;if(FIN.type==='head'){updateHead(dt);return}
+ const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
  if(f.dead||(t.dead&&F.ph<4)){endFin();return}
  F.fl=Math.max(0,(F.fl||0)-dt*3);flashEl().style.opacity=F.fl;
  const next=()=>{F.ph++;F.T=0};
@@ -1076,6 +1077,51 @@ function updateFin(dt){
   finPlace(f,f.pos.x,B.y+SKYH,f.pos.z);
   F.cam.copy(B).addScaledVector(fw,8).add(new V3(0,SKYH+1.8,0));F.look.copy(B).add(new V3(0,SKYH+1.2,0));
   if(F.T>1.2)endFin()
+ }
+}
+// ---------------- PHÍM P: ĐỊA SÁT (dịch chuyển loạn xạ, chui đất, trồi lên chém bay đầu)
+function startHead(f){
+ if(!startFin(f))return false; // mượn khung điện ảnh của phím Z
+ const F=FIN;F.type='head';F.next=0;F.fl=0;F.roll=0;f.cine=false;F.t.cine=true;flashEl().style.opacity=0;setWeapon(f,'sword');f.model.weapon.scale.setScalar(1.4);
+ return true}
+function dirt(p,n,v){for(let i=0;i<n;i++)clod(p.clone().add(new V3(rand(-.7,.7),.1,rand(-.7,.7))),rand(.15,.5),i%2?0x6f4518:0x8a5a2b,new V3(rand(-v,v),rand(v,v*2.2),rand(-v,v)),.8,24)}
+function updateHead(dt){
+ const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
+ if(f.dead||(t.dead&&F.ph<4)){endFin();return}
+ const next=()=>{F.ph++;F.T=0},fw=new V3(Math.sin(F.yaw),0,Math.cos(F.yaw)),side=new V3(fw.z,0,-fw.x);
+ F.fl=Math.max(0,F.fl-dt*3);flashEl().style.opacity=F.fl;f.invulnT=Math.max(f.invulnT,.5);
+ for(const o of G.fighters)o.model.root.visible=(o===t&&!t.dead)||(o===f&&F.ph!==2);
+ if(!t.dead){t.invulnT=.2;t.stateT=.3;if(F.ph<3){t.state='cast';finPlace(t,B.x,B.y,B.z)}}
+ const under=B.clone().addScaledVector(fw,-.75);
+ F.cam.copy(B).addScaledVector(fw,5.6).addScaledVector(side,3.4).add(new V3(0,2.9,0));F.look.copy(B).add(new V3(0,1.5,0));
+ if(F.ph===0){ // dịch chuyển loạn xạ quanh bot
+  F.next-=dt;if(F.next<=0){F.next=.14;const a=rand(0,Math.PI*2),d=rand(2.2,4.5),from=f.center();
+   const x=B.x+Math.sin(a)*d,z=B.z+Math.cos(a)*d;f.yaw=Math.atan2(B.x-x,B.z-z);finPlace(f,x,B.y+(Math.random()<.5?0:rand(.8,3)),z);
+   f.grabPose=pick(['reach','wind','throw','drag']);beam(from,f.center(),0x7df9ff,.22,.12);burst(f.center(),10,0x7df9ff,5,.16,.3,0);ring(f.pos,2,0x7df9ff,.22);SFX.swing(0);
+   t.yaw=Math.atan2(x-B.x,z-B.z)} // bot ngơ ngác quay theo
+  if(F.T>1.7){F.from=B.clone().addScaledVector(side,2.6);f.yaw=Math.atan2(B.x-F.from.x,B.z-F.from.z);finPlace(f,F.from.x,B.y,F.from.z);dirt(F.from,18,4);SFX.heavy(0);next()}
+ }else if(F.ph===1){ // chui xuống đất
+  f.grabPose='reach';const k=Math.min(1,F.T/.45);finPlace(f,F.from.x,B.y-2.6*k*k,F.from.z);if(Math.random()<.6)dirt(F.from,2,3);
+  if(F.T>.5){t.yaw=F.yaw;next()}
+ }else if(F.ph===2){ // ở dưới đất, trườn tới chân bot
+  const k=Math.min(1,F.T/.6),p=F.from.clone().lerp(under,k);finPlace(f,p.x,B.y-2.6,p.z);G.shake=Math.max(G.shake,.08+.12*k);
+  if(Math.random()<.8){dirt(p,1,1.5);fx({pos:new V3(p.x,B.y+.05,p.z),sc:new V3(.9,.05,.9),color:0x3a2410,life:2.5,op:.85})}
+  if(F.T>.9){dirt(under,34,6);ring(B,6,0xa9743f,.45);SFX.boom(0);G.shake=.7;f.yaw=F.yaw;finPlace(f,under.x,B.y-1,under.z);next()}
+ }else if(F.ph===3){ // trồi lên ngay dưới bot, chém bay đầu
+  const k=Math.min(1,F.T/.22);f.yaw=F.yaw;f.grabPose=k<.6?'throw':'wind';finPlace(f,under.x,B.y-1+2.5*k,under.z);finPlace(t,B.x,B.y,B.z);
+  if(k>=.6){const hp=t.model.head.getWorldPosition(new V3());
+   const head=new THREE.Mesh(new THREE.SphereGeometry(.3,18,14),new THREE.MeshStandardMaterial({color:t.color,roughness:.5}));head.position.copy(hp);head.castShadow=true;scene.add(head);
+   G.debris.push({m:head,vel:side.clone().multiplyScalar(-4.5).addScaledVector(fw,1.5).setY(12),av:new V3(rand(8,14),rand(-6,6),rand(8,14)),life:5});
+   F.head=head;t.model.head.visible=false;t.cine=false;t.state='hurt';
+   const c=t.center();beam(c.clone().addScaledVector(side,-2).add(new V3(0,-.6,0)),c.clone().addScaledVector(side,2).add(new V3(0,1.8,0)),0xffffff,.35,.16);
+   burst(hp,60,0xb00000,9,.15,.9,16,0);burst(hp,30,0xff1a1a,6,.11,.7,14,0);F.fl=.5;SFX.swing(0);SFX.die();next()}
+ }else{ // đầu bay đi, máu phun, thân đổ xuống
+  const k=Math.min(1,F.T/.35);finPlace(f,under.x,B.y+1.5*(1-k),under.z);f.grabPose=F.T<.5?'wind':'throw';
+  if(!t.dead){if(F.T>.55)t.state='down';
+   if(F.T<1.4){const neck=t.model.head.getWorldPosition(new V3());for(let i=0;i<3;i++)fx({pos:neck.clone(),vel:new V3(rand(-1.6,1.6),rand(3,7),rand(-1.6,1.6)),color:i?0xb00000:0xff1a1a,size:rand(.07,.17),life:.8,grav:18})}
+   if(F.T>1.5){t.invulnT=0;t.shieldT=0;t.noGore=true;kill(t,f,'🩸');t.noGore=false;t.model.head.visible=true;blood(t)}}
+  if(F.head&&F.head.parent){F.look.lerp(F.head.position,.22);if(Math.random()<.7)fx({pos:F.head.position.clone(),color:0xb00000,size:.1,life:.5,grav:14})}
+  if(F.T>2)endFin()
  }
 }
 function updateVortices(dt){
@@ -1232,6 +1278,7 @@ function updateFighter(f,inp,dt){
   else if(f.state==='free'){
    if(inp.jump&&f.onGround){f.vel.y=11.5;f.onGround=false;SFX.jump()}
    if(inp.fin&&startFin(f)){}
+   else if(inp.head&&startHead(f)){}
    else if(inp.awaken&&f.ult>=100&&!aw)awaken(f);
    else if(inp.power!=null)usePower(f,f.powers[inp.power]);
    else if(inp.reload&&WEAPONS[f.weapon].type==='gun')startReload(f);
@@ -1328,7 +1375,7 @@ function playerInput(){
  input.mx=mx;input.mz=mz;
  let power=null;for(let i=0;i<4;i++)if(press('Digit'+(i+1))||once['T'+i]){once['T'+i]=false;power=i}
  const inp={mx,mz,yaw:camYaw,m1:mouseL||T.m1,block:mouseR||keys.KeyF||T.block,jump:press('Space')||(once.Tj&&!(once.Tj=false)),dash:press('ShiftLeft')||press('ShiftRight')||(once.Td&&!(once.Td=false)),
-  power,awaken:press('KeyG')||(once.Tg&&!(once.Tg=false)),fin:press('KeyZ')||(once.Tz&&!(once.Tz=false)),reload:press('KeyR')};
+  power,awaken:press('KeyG')||(once.Tg&&!(once.Tg=false)),fin:press('KeyZ')||(once.Tz&&!(once.Tz=false)),head:press('KeyP')||(once.Tp&&!(once.Tp=false)),reload:press('KeyR')};
  if(press('KeyQ')||(once.Tq&&!(once.Tq=false))){const i=(WKEYS.indexOf(p.weapon)+1)%WKEYS.length;if(p.state==='free'){setWeapon(p,WKEYS[i]);buildWeaponHud();SFX.click()}}
  p.aimPitch=camPitch*.8;
  return inp;
@@ -1374,7 +1421,7 @@ function updateHud(dt){
  $('#ultTxt').textContent=p.awakenT>0?`✨ ĐANG THỨC TỈNH ✨ ${Math.floor(p.awakenT/60)}:${String(Math.floor(p.awakenT%60)).padStart(2,'0')}`:p.ult>=100?'BẤM G ĐỂ THỨC TỈNH!':'';
  [...$('#skills').children].forEach((el,i)=>{const k=p.powers[i],cd=p.cds[k],P=POWERS[k];el.querySelector('.cd').style.height=(cd/P.cd*100)+'%';el.querySelector('.n').textContent=cd>0?Math.ceil(cd):''});
  const W=WEAPONS[p.weapon];$('#weap .am').textContent=W.type==='gun'?(p.reloadT>0?'Đang nạp đạn...':p.ammo+' / '+W.ammo):'';
- $('#kd').innerHTML=`⚔️ ${p.kills} hạ gục · 💀 ${p.deaths}<br><small>Tab: bảng điểm · Q: đổi vũ khí · Z: Thiên Phạt · C: nhân vật</small>`;
+ $('#kd').innerHTML=`⚔️ ${p.kills} hạ gục · 💀 ${p.deaths}<br><small>Tab: bảng điểm · Q: đổi vũ khí · Z: Thiên Phạt · P: Địa Sát · C: nhân vật</small>`;
  if(centerT>0){centerT-=dt;if(centerT<=0)showCenter('')}
  if(p.dead)$('#center').innerHTML=`BẠN ĐÃ BỊ HẠ GỤC<small>Hồi sinh sau ${Math.ceil(p.respawnT)}...</small>`;
  const showBoard=keys.Tab||T.board;$('#board').classList.toggle('hide',!showBoard);
@@ -1464,7 +1511,7 @@ if(isTouch){
  document.body.classList.add('touch');
  const tc=$('#touch');
  tc.innerHTML='<div id="joy"><i></i></div>';
- const btns=[['ĐÁNH','m1',90,110,30,30],['ĐỠ','block',62,190,124,22],['NHẢY','Tj',62,30,128,22],['LƯỚT','Td',56,110,150,22],['1','T0',50,30,200,0],['2','T1',50,88,214,0],['3','T2',50,146,228,0],['4','T3',50,204,240,0],['G','Tg',50,22,262,0],['Z','Tz',50,80,276,0],['Q','Tq',44,206,24,0],['☰','pause',40,14,14,0,1],['📋','board',40,64,14,0,1]];
+ const btns=[['ĐÁNH','m1',90,110,30,30],['ĐỠ','block',62,190,124,22],['NHẢY','Tj',62,30,128,22],['LƯỚT','Td',56,110,150,22],['1','T0',50,30,200,0],['2','T1',50,88,214,0],['3','T2',50,146,228,0],['4','T3',50,204,240,0],['G','Tg',50,22,262,0],['Z','Tz',50,80,276,0],['P','Tp',50,138,290,0],['Q','Tq',44,206,24,0],['☰','pause',40,14,14,0,1],['📋','board',40,64,14,0,1]];
  for(const[l,k,s,r,b,_,top]of btns){const d=document.createElement('div');d.className='tbtn';d.textContent=l;Object.assign(d.style,{width:s+'px',height:s+'px',right:r+'px'});if(top){d.style.top=b+'px'}else d.style.bottom=b+'px';tc.appendChild(d);
   d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();d.classList.add('dn');if(k==='m1')T.m1=true;else if(k==='block')T.block=true;else if(k==='board')T.board=true;else if(k==='pause')setPause(G.state!=='pause');else once[k]=true});
   const up=e=>{d.classList.remove('dn');if(k==='m1')T.m1=false;if(k==='block')T.block=false;if(k==='board')T.board=false};d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);d.addEventListener('pointerleave',up)}
