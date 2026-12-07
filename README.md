@@ -16,7 +16,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | 🟢 Wild Spoken | siêu năng lực, điều khiển đá | Ném Đá · Bóp Nát · Bão Tâm Linh · Mưa Thiên Thạch |
 | 👊 The Godly Estravol | anh hùng nắm đấm | Liên Hoàn Quyền · Một Cú Đấm · Sóng Chấn Động · Móc Lên Trời |
 | 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
-| 👑 The Eternal Lord 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Nói (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Lethal Ground Chine (cúi xuống tóm 1 bot, lôi nó trên mặt đất cày thành vệt đất, mỗi lần giết 1 bot) |
+| 👑 The Eternal Lord 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Nói (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Lethal Ground Chain (cúi xuống tóm 1 bot, lôi nó trên mặt đất cày thành vệt đất, mỗi lần giết 1 bot) |
 
 Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol hoặc Eclipse.
 
@@ -25,7 +25,7 @@ Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol h
 - Hoạt cảnh Thức Tỉnh riêng: **The Godly Estravol** hoá thành ngọn lửa khổng lồ; **The Eternal Lord** cầm kiếm chạy quanh map chém hạ hết bot rồi bom nguyên tử dội xuống chỗ bot (trừ ngay nửa máu lúc bấm G)
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
 - Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×2, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **1 tiếng** (bot không thức tỉnh được)
-- Bấm **Z**: **Thiên Phạt** — áp sát bot gần tâm ngắm nhất, hất lên trời rồi giáng xuống kèm sấm sét, hạ ngay bot đó
+- Bấm **Z**: **Thiên Phạt** — hoạt cảnh toàn màn hình: cận mặt bot gần tâm ngắm nhất, bot bay lên trời, bạn cầm kiếm chém liên hoàn rồi bot tan biến
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
 - Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
 

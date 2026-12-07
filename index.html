@@ -113,6 +113,12 @@ input[type=range]{flex:1;accent-color:#ffd166}
 #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fff6}
 .tbtn{position:absolute;pointer-events:auto;border-radius:50%;background:#0006;border:2px solid #fff6;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.05}
 .tbtn.dn{background:#ffd16699}
+#cine{position:fixed;inset:0;pointer-events:none;display:none;z-index:4}
+body.cine #cine{display:block}
+body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn{visibility:hidden}
+#cineCv{position:absolute;inset:0;width:100%;height:100%}
+#cine .lb{position:absolute;left:0;right:0;height:10vh;background:#000}#cine .lb.t{top:0}#cine .lb.b{bottom:0}
+#cineFlash{position:absolute;inset:0;background:#fff;opacity:0}
 .touch #bars{bottom:auto;top:8px;width:min(300px,42vw)}
 .touch #skills{bottom:auto;top:46px;transform:translateX(-50%) scale(.62);transform-origin:top center}
 .touch #weap{right:auto;left:16px;bottom:auto;top:90px}
@@ -152,6 +158,7 @@ input[type=range]{flex:1;accent-color:#ffd166}
  <div id="board" class="hide"></div>
 </div>
 <div id="tags"></div>
+<div id="cine"><canvas id="cineCv"></canvas><div class="lb t"></div><div class="lb b"></div><div id="cineFlash"></div></div>
 <button id="charBtn">👤 Nhân vật</button>
 <div id="charSel" class="hide"><div class="cbox"><h2>CHỌN NHÂN VẬT</h2><div class="sub" id="charSub"></div><div id="charGrid"></div><button id="charClose">Đóng (C)</button></div></div>
 <div id="flash"></div><div id="vign"></div>
@@ -235,7 +242,7 @@ const POWERS={
  dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
  dark_say:{ch:1,name:'Nói',icon:'🕳️',cd:40,desc:'Bầu trời hiện chữ rồi hố đen to hơn cả map nuốt chửng'},
  dark_fling:{ch:1,name:'Fling',icon:'🚀',cd:14,desc:'Tự bay lên trời, chọn 1 bot rồi clutch rơi xuống snipe nó'},
- dark_grab:{ch:1,name:'Lethal Ground Chine',icon:'🪨',cd:20,desc:'Cúi xuống tóm 1 bot, lôi nó trên mặt đất cày thành vệt đất, giết 1 bot mỗi lần'}
+ dark_grab:{ch:1,name:'Lethal Ground Chain',icon:'🪨',cd:20,desc:'Cúi xuống tóm 1 bot, lôi nó trên mặt đất cày thành vệt đất, giết 1 bot mỗi lần'}
 };
 const PKEYS=Object.keys(POWERS).filter(k=>!POWERS[k].ch);
 const CHARS={
@@ -449,6 +456,7 @@ function attackPose(f){
  return mk(arms);
 }
 function targetPose(f){
+ if(f.cine)return mk({rOut:.12,lOut:.12});
  if(f.heldBy&&f.heldBy.grabPose==='drag')return mk({fall:-1.5,rUx:.3,rOut:.8,lUx:.3,lOut:.8,rTh:.3,lTh:.5,lKn:.4});
  if(f.heldBy){const w=Math.sin(f.animT*14);return mk({lean:-.25,headX:-.45,rUx:2.3+w*.25,rOut:.7,rEl:.6,lUx:2.3-w*.25,lOut:.7,lEl:.6,rTh:.5+w*.2,rKn:.7,lTh:-.2-w*.2,lKn:.3})}
  if(f.grabPose){const gp=f.grabPose,w=Math.sin(f.walkPhase),c=Math.cos(f.walkPhase);
@@ -583,7 +591,7 @@ function kill(t,src,icon){
  if(t.isPlayer&&t.awakenT>0){t.hp=t.awkCost?t.maxHp*.5:t.maxHp;floatText(t,'∞','#ffd166',30);return} // thức tỉnh = bất tử
  t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
- ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();blood(t);
+ if(!t.noGore){ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();blood(t)}
  addFeed(src,t,icon||'💀');
  if(t.isPlayer)showCenter('BẠN ĐÃ BỊ HẠ GỤC<small>Hồi sinh sau vài giây...</small>');
  if(src&&src.isPlayer)showCenter('HẠ GỤC '+t.name.toUpperCase()+'!',1.4);
@@ -913,7 +921,7 @@ function updateAK(dt){if(!AK.g)return;if(AK.t<=0){AK.g.visible=false;return}
   noise(.05,.12*vol(dist(t)),2500);burst(tc,2,0xffd166,5,.08,.2,8);
   t.invulnT=0;damage(t,o,6,{noStun:false,kb:new V3(dir.x,0,dir.z).normalize().multiplyScalar(1.5),icon:'🔫',unblockable:true,color:0xffe08a})}
 }
-// ---------------- LETHAL GROUND CHINE
+// ---------------- LETHAL GROUND CHAIN
 let GR=null;const TRAIL=[];
 function startGrab(f){
  const ap=f.isPlayer?f.aimPoint:f.pos;
@@ -922,7 +930,7 @@ function startGrab(f){
  const t=vs[0],pts=[],a0=rand(0,Math.PI*2);for(let i=0;i<6;i++){const a=a0+i*1.05,r=rand(22,48);pts.push(new V3(clamp(Math.cos(a)*r,-A+3,A-3),0,clamp(Math.sin(a)*r,-A+3,A-3)))}
  GR={f,t,ph:0,T:0,path:pts,pi:0,trailT:0,tickT:0,t2:null};
  f.state='cast';f.stateT=30;f.invulnT=Math.max(f.invulnT,12);t.invulnT=0;t.shieldT=0;t.frozenT=0;
- if(f.isPlayer)showCenter('🪨 LETHAL GROUND CHINE!',1.4);else floatText(f,'GRAB!','#d9a066',24);SFX.heavy(0);noise(.8,.25,700);
+ if(f.isPlayer)showCenter('🪨 LETHAL GROUND CHAIN!',1.4);else floatText(f,'GRAB!','#d9a066',24);SFX.heavy(0);noise(.8,.25,700);
  return true}
 // cục đất đá (khối vuông, không phát sáng)
 function clod(pos,size,color,vel,life,grav){fx({geo:'b',pos,sc:new V3(size,size*rand(.6,1.1),size*rand(.7,1.3)),vel,color,life,grav,quat:new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(-.6,.6),rand(0,6.3),rand(-.6,.6)))})}
@@ -958,48 +966,77 @@ function updateGrab(dt){
   t.heldBy=null;t.invulnT=0;t.shieldT=0;t.frozenT=0;t.lastHitDir=new V3(Math.sin(f.yaw),0,Math.cos(f.yaw));kill(t,f,'🪨');
   endGrab()}
 }
-// ---------------- PHÍM Z: THIÊN PHẠT (áp sát, hất lên trời, giáng xuống)
+// ---------------- PHÍM Z: THIÊN PHẠT (hoạt cảnh điện ảnh toàn màn hình)
 let FIN=null;
+const cineEl=()=>document.getElementById('cine'),cineCv=()=>document.getElementById('cineCv');
+const flashEl=()=>document.getElementById('cineFlash');
+function cineFlash(){if(FIN){FIN.fl=.85;flashEl().style.opacity=.85}} // mờ dần theo thời gian game
+function slash2D(big){const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height;
+ const x=W/2+rand(-.22,.22)*W,y=H/2+rand(-.2,.2)*H,a=rand(0,Math.PI),L=Math.max(W,H)*rand(.35,big?1.2:.75),w=rand(4,big?26:13);
+ g.save();g.translate(x,y);g.rotate(a);g.shadowColor='#ff2a4d';g.shadowBlur=22;
+ for(const[col,k]of[['#ff2a4d',1.7],['#ffffff',.7]]){g.fillStyle=col;g.beginPath();g.moveTo(-L/2,0);g.quadraticCurveTo(0,-w*k,L/2,0);g.quadraticCurveTo(0,w*k*.35,-L/2,0);g.fill()}
+ g.restore()}
 function startFin(f){
  if(FIN||GR||f.dead||f.awkAnim>0||G.time<(f.finReady||0))return false;
  const ap=f.aimPoint||f.pos;
  const t=G.fighters.filter(o=>o!==f&&!o.dead&&!o.nuked&&!o.heldBy).sort((a,b)=>a.pos.distanceTo(ap)-b.pos.distanceTo(ap))[0];
  if(!t)return false;
- FIN={f,t,ph:0,T:0,base:null};f.state='cast';f.stateT=10;f.invulnT=Math.max(f.invulnT,4);t.shieldT=0;t.frozenT=0;
- showCenter('⚡ THIÊN PHẠT!',1.4);SFX.awaken();ring(f.pos,5,0xffd166,.45);return true}
-function endFin(){if(!FIN)return;const{f,t}=FIN;f.grabPose=null;t.heldBy=null;if(!f.dead&&f.state==='cast'){f.state='free';f.stateT=0}f.finReady=G.time+1.5;FIN=null}
+ const base=new V3(t.pos.x,groundAt(t.pos.x,t.pos.z,t.pos.y+1),t.pos.z);
+ // chọn hướng quay cận mặt không bị tường/cột che
+ let yaw=Math.atan2(f.pos.x-base.x,f.pos.z-base.z);
+ for(let i=0;i<8;i++){const a=yaw+i*Math.PI/4;let ok=true;for(let d=.8;d<=3.2;d+=.4){const x=base.x+Math.sin(a)*d,z=base.z+Math.cos(a)*d;if(Math.abs(x)>A-.5||Math.abs(z)>A-.5||insideSolid(new V3(x,base.y+1.9,z))){ok=false;break}}if(ok){yaw=a;break}}
+ FIN={f,t,ph:0,T:0,base,yaw,home:f.pos.clone(),weapon:f.weapon,n:0,next:0,cam:new V3(),look:new V3()};
+ f.state='cast';f.stateT=20;f.invulnT=Math.max(f.invulnT,8);t.shieldT=0;t.frozenT=0;t.cine=true;
+ const c=cineCv();c.width=innerWidth;c.height=innerHeight;c.style.opacity=1;
+ document.body.classList.add('cine');cineFlash();tone(70,1.4,'sawtooth',.12,.5);return true}
+function endFin(){if(!FIN)return;const F=FIN,{f,t}=F;FIN=null;
+ f.grabPose=null;t.heldBy=null;t.cine=false;t.model.head.rotation.z=0;
+ setWeapon(f,F.weapon);f.pos.copy(F.home);f.vel.set(0,0,0);
+ for(const o of G.fighters)o.model.root.visible=!o.dead;
+ document.body.classList.remove('cine');cineCv().getContext('2d').clearRect(0,0,innerWidth*2,innerHeight*2);
+ if(!f.dead&&f.state==='cast'){f.state='free';f.stateT=0}f.finReady=G.time+1.5}
 function finPlace(o,x,y,z){o.pos.set(x,y,z);o.vel.set(0,0,0);o.onGround=false;o.slamming=false;o.model.root.position.copy(o.pos);o.model.root.rotation.y=o.yaw}
 function updateFin(dt){
- if(!FIN)return;const F=FIN,f=F.f,t=F.t;F.T+=dt;
- if(f.dead||t.dead){endFin();return}
- t.heldBy=f;t.state='hurt';t.stateT=.3;t.invulnT=.2;f.invulnT=Math.max(f.invulnT,.5);
+ if(!FIN)return;const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
+ if(f.dead||(t.dead&&F.ph<4)){endFin();return}
+ F.fl=Math.max(0,(F.fl||0)-dt*3);flashEl().style.opacity=F.fl;
  const next=()=>{F.ph++;F.T=0};
- if(F.ph===0){ // gồng sức
-  f.grabPose='reach';f.yaw=Math.atan2(t.pos.x-f.pos.x,t.pos.z-f.pos.z);finPlace(f,f.pos.x,f.pos.y,f.pos.z);finPlace(t,t.pos.x,t.pos.y,t.pos.z);
-  for(let i=0;i<3;i++){const a=G.time*18+i*2.1,p=f.pos.clone().add(new V3(Math.cos(a)*2,rand(0,2),Math.sin(a)*2));fx({pos:p,vel:f.center().sub(p).multiplyScalar(3),color:0xffd166,size:.2,life:.3,add:1})}
-  if(F.T>.5){ // dịch chuyển tới sát bot
-   const from=f.center(),b=t.pos.clone(),y=groundAt(b.x,b.z,b.y+1);F.base=new V3(b.x,y,b.z);
-   const dx=Math.sin(f.yaw),dz=Math.cos(f.yaw);burst(from,18,0xffd166,7,.15,.35,0);finPlace(f,b.x-dx*1.3,y,b.z-dz*1.3);beam(from,f.center(),0xffd166,.35,.5);
-   ring(F.base,6,0xffffff,.35);burst(b.clone().add(new V3(0,1,0)),20,0xffffff,9,.18,.35,4);SFX.heavy(0);next()}
- }else if(F.ph===1){ // móc lên, bot bay lên trời
-  const B=F.base,k=Math.min(1,F.T/.5),e=1-Math.pow(1-k,3);f.grabPose='wind';
-  finPlace(f,B.x-Math.sin(f.yaw)*1.3,B.y,B.z-Math.cos(f.yaw)*1.3);finPlace(t,B.x,B.y+10*e,B.z);
-  fx({pos:t.center(),color:0xffd166,size:.45,life:.35,add:1});
-  if(F.T>.6){burst(f.center(),15,0xffd166,6,.15,.3,0);finPlace(f,B.x-Math.sin(f.yaw)*1.1,B.y+11.2,B.z-Math.cos(f.yaw)*1.1);SFX.heavy(0);next()}
- }else if(F.ph===2){ // khựng trên không, sấm tụ lại
-  const B=F.base;f.grabPose='wind';finPlace(f,f.pos.x,B.y+11.2,f.pos.z);finPlace(t,B.x,B.y+10,B.z);
-  if(Math.random()<.45)lightning(f.center().add(new V3(rand(-4,4),rand(5,9),rand(-4,4))),f.center().add(new V3(0,1.2,0)),0xffe27a);
-  if(F.T>.5)next()
- }else{ // giáng xuống
-  const B=F.base,k=Math.min(1,F.T/.18),y=B.y+10*(1-k*k);f.grabPose='throw';
-  finPlace(f,f.pos.x,y+1.2*(1-k),f.pos.z);finPlace(t,B.x,y,B.z);beam(t.center().add(new V3(0,4,0)),t.center(),0xffd166,.25,.7);
-  if(k>=1){const p=B.clone();for(let i=0;i<3;i++)lightning(p.clone().add(new V3(rand(-3,3),32,rand(-3,3))),p,0xffe27a);
-   fx({geo:'c',pos:p.clone().setY(p.y+14),sc:new V3(3,28,3),color:0xffe9a8,life:.45,add:1,op:.8});
-   ring(p,13,0xffd166,.55);ring(p,8,0xffffff,.4);burst(p.clone().add(new V3(0,.6,0)),50,0xffd166,16,.22,.8,16);
-   for(let i=0;i<24;i++)clod(p.clone().add(new V3(rand(-1,1),.3,rand(-1,1))),rand(.35,1),0x6f5a42,new V3(rand(-10,10),rand(6,16),rand(-10,10)),1.1,26);
-   fx({pos:p.clone().setY(p.y+.06),sc:new V3(4,.05,4),color:0x241a12,life:5,op:.85});
-   G.shake=Math.max(G.shake,1.2);SFX.boom(0);noise(1,.3,600);
-   t.heldBy=null;t.invulnT=0;t.lastHitDir=new V3(Math.sin(f.yaw),0,Math.cos(f.yaw));kill(t,f,'⚡');endFin()}
+ const fw=new V3(Math.sin(F.yaw),0,Math.cos(F.yaw)),side=new V3(fw.z,0,-fw.x),SKYH=16;
+ for(const o of G.fighters)o.model.root.visible=(o===t&&F.ph<4)||(o===f&&F.ph>=2);
+ f.invulnT=Math.max(f.invulnT,.5);
+ if(F.ph<4){t.invulnT=.2;t.state='cast';t.stateT=.3;t.yaw=F.yaw}
+ if(F.ph===0){ // cận mặt bot, đầu nghiêng 10 độ
+  finPlace(t,B.x,B.y,B.z);const k=Math.min(1,F.T/1.6),tilt=Math.min(1,Math.max(0,(F.T-.35)/.5));
+  F.roll=tilt*10*Math.PI/180;t.model.head.rotation.z=F.roll;t.model.head.rotation.x=-tilt*10*Math.PI/180;
+  F.cam.copy(B).addScaledVector(fw,2.3-.8*k).add(new V3(0,1.95,0));F.look.copy(B).add(new V3(0,1.95,0));
+  if(F.T>1.7){F.roll=0;t.cine=false;t.model.head.rotation.z=0;t.heldBy=f;ring(B,7,0xffffff,.4);burst(B.clone().add(new V3(0,.4,0)),30,0xb08968,10,.25,.6,10,0);G.shake=.5;SFX.heavy(0);cineFlash();next()}
+ }else if(F.ph===1){ // bot bay lên trời
+  t.heldBy=f;const k=Math.min(1,F.T/.9),e=1-Math.pow(1-k,3);finPlace(t,B.x,B.y+SKYH*e,B.z);
+  fx({pos:t.center().add(new V3(rand(-.4,.4),-1,rand(-.4,.4))),color:0xffffff,size:.35,life:.45,add:1,op:.7});
+  F.cam.copy(B).addScaledVector(fw,7).addScaledVector(side,2).add(new V3(0,1.2+e*6,0));F.look.copy(t.center());
+  if(F.T>1.05){setWeapon(f,'sword');f.model.weapon.scale.setScalar(1.9);f.grabPose='wind';finPlace(f,B.x+side.x*3,B.y+SKYH,B.z+side.z*3);SFX.awaken();next()}
+ }else if(F.ph===2){ // cầm kiếm chém liên hoàn
+  t.heldBy=f;const y=B.y+SKYH;finPlace(t,B.x+rand(-.12,.12),y+rand(-.12,.12),B.z+rand(-.12,.12));
+  if(F.T<.45){ // giơ kiếm
+   const p=B.clone().addScaledVector(side,3);f.yaw=Math.atan2(B.x-p.x,B.z-p.z);f.grabPose='wind';finPlace(f,p.x,y,p.z);
+  }else{F.next-=dt;if(F.next<=0){F.next=.07;F.n++;
+    const a=F.n*2.4,from=t.center().add(new V3(Math.cos(a)*3.2,rand(-1.6,1.6),Math.sin(a)*3.2)),to=t.center().multiplyScalar(2).sub(from);
+    f.yaw=Math.atan2(B.x-from.x,B.z-from.z);f.grabPose=F.n%2?'throw':'wind';finPlace(f,from.x,from.y-1.3,from.z);
+    beam(from,to,0xff2a4d,.5,.2);beam(from,to,0xffffff,.3,.08);burst(t.center(),6,0xffffff,9,.14,.3,0);slash2D(false);SFX.swing(0);G.shake=Math.max(G.shake,.18)}}
+  const a=F.yaw+F.T*.7;F.cam.set(B.x+Math.sin(a)*8.5,y+2.2,B.z+Math.cos(a)*8.5);F.look.set(B.x,y+1.1,B.z);
+  if(F.T>2.9){for(let i=0;i<5;i++)slash2D(true);cineFlash();SFX.boom(0);G.shake=.9;
+   const p=B.clone().addScaledVector(side,3.2);f.yaw=Math.atan2(p.x-B.x,p.z-B.z);f.grabPose='throw';finPlace(f,p.x,y,p.z);next()}
+ }else if(F.ph===3){ // khựng lại một nhịp
+  t.heldBy=f;finPlace(t,B.x,B.y+SKYH,B.z);finPlace(f,f.pos.x,B.y+SKYH,f.pos.z);
+  F.cam.copy(B).addScaledVector(fw,8).add(new V3(0,SKYH+1.8,0));F.look.copy(B).add(new V3(0,SKYH+1.2,0));
+  if(F.T>.7){const c=t.center();cineFlash();
+   for(let i=0;i<90;i++){const p=c.clone().add(new V3(rand(-.5,.5),rand(-1.1,1.1),rand(-.5,.5)));fx({pos:p,vel:new V3(rand(-2.5,2.5),rand(.5,5),rand(-2.5,2.5)),color:i%3?t.color:0xffffff,size:rand(.08,.28),life:rand(.8,1.4),add:i%3?0:1})}
+   ring(t.pos,6,0xffffff,.6);SFX.die();t.heldBy=null;t.invulnT=0;t.noGore=true;kill(t,f,'⚔️');t.noGore=false;next()}
+ }else{ // bot bay màu
+  cineCv().style.opacity=Math.max(0,1-F.T/.5);
+  finPlace(f,f.pos.x,B.y+SKYH,f.pos.z);
+  F.cam.copy(B).addScaledVector(fw,8).add(new V3(0,SKYH+1.8,0));F.look.copy(B).add(new V3(0,SKYH+1.2,0));
+  if(F.T>1.2)endFin()
  }
 }
 function updateVortices(dt){
@@ -1270,6 +1307,7 @@ function updateAim(){
 // =================================================================== CAMERA & HUD
 let player=null,preview=null;
 function updateCamera(dt){
+ if(FIN){const p=FIN.cam.clone();if(G.shake>0)p.add(new V3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(G.shake*.4));camera.position.copy(p);camera.lookAt(FIN.look);camera.rotateZ(FIN.roll||0);return}
  const target=(player?player.pos:new V3()).clone().add(new V3(0,1.8,0));
  const fw=new V3(Math.sin(camYaw)*Math.cos(camPitch),-Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));
  const right=new V3(-Math.cos(camYaw),0,Math.sin(camYaw));
@@ -1352,7 +1390,7 @@ function startGame(){
 function toLobby(){
  for(const f of G.fighters)f.dispose();G.fighters=[];player=null;
  for(const p of G.projs)scene.remove(p.mesh);G.projs=[];for(const v of G.vortices)scene.remove(v.g);G.vortices=[];
- if(MT){scene.remove(MT.g);MT=null}restoreMap();for(const n of NUKES)scene.remove(n.g);NUKES.length=0;if(BH){scene.remove(BH.g);BH=null}AK.t=0;if(AK.g)AK.g.visible=false;G.meteorT=0;GR=null;FIN=null;TRAIL.length=0;if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
+ if(MT){scene.remove(MT.g);MT=null}restoreMap();for(const n of NUKES)scene.remove(n.g);NUKES.length=0;if(BH){scene.remove(BH.g);BH=null}AK.t=0;if(AK.g)AK.g.visible=false;G.meteorT=0;GR=null;endFin();TRAIL.length=0;if(G.grow)G.grow.forEach(m=>m.scale.setScalar(1));G.grow=[];
  G.timers=[];if(FLOOD){scene.remove(FLOOD.m);FLOOD=null}G.darkT=0;darkK=0;SKY.setHex(0xc4dcee);updateSky(0);
  if(G.dmgs){G.dmgs.forEach(d=>d.el.remove());G.dmgs=[]}
  $('#feed').innerHTML='';$('#hud').classList.add('hide');$('#touch').classList.add('hide');$('#pause').classList.add('hide');
