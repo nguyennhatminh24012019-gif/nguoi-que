@@ -240,7 +240,7 @@ const POWERS={
  ecl_slash:{ch:1,name:'Trảm Ảnh',icon:'🗡️',cd:8,desc:'Lướt xuyên qua, chém nhiều nhát'},
  ecl_eclipse:{ch:1,name:'Nhật Thực',icon:'🌑',cd:22,desc:'Trời tối sầm, chém mọi kẻ quanh mình'},
  dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
- dark_say:{ch:1,name:'Nói',icon:'🕳️',cd:40,desc:'Bầu trời hiện chữ rồi hố đen to hơn cả map nuốt chửng'},
+ dark_say:{ch:1,name:'Black Hole',icon:'🕳️',cd:40,desc:'Bầu trời hiện chữ rồi hố đen to hơn cả map nuốt chửng'},
  dark_fling:{ch:1,name:'Fling',icon:'🚀',cd:14,desc:'Tự bay lên trời, chọn 1 bot rồi clutch rơi xuống snipe nó'},
  dark_grab:{ch:1,name:'Lethal Ground Chain',icon:'🪨',cd:20,desc:'Cúi xuống tóm 1 bot, lôi nó trên mặt đất cày thành vệt đất, giết 1 bot mỗi lần'}
 };
@@ -877,7 +877,7 @@ function updateSky(dt){if(G.darkT>0)G.darkT-=dt;const tgt=G.darkT>0?1:0;darkK+=(
 function updateStorm(f,dt){if(!(f.stormT>0))return;f.stormT-=dt;f.stormTick-=dt;
  for(let i=0;i<2;i++){const a=G.time*4+i*Math.PI+rand(-.2,.2),r=rand(2,4.5);fx({pos:f.pos.clone().add(new V3(Math.cos(a)*r,rand(.4,2.4),Math.sin(a)*r)),vel:new V3(-Math.sin(a)*8,0,Math.cos(a)*8),color:pick([0x7cb518,0x8d6e63,0xaacc00]),size:rand(.15,.3),life:.4,add:i===0?1:0})}
  if(f.stormTick<=0){f.stormTick=.35;for(const t of G.fighters){if(t===f||t.dead)continue;if(t.pos.distanceTo(f.pos)<5.5){const d=new V3(t.pos.x-f.pos.x,0,t.pos.z-f.pos.z).normalize();damage(t,f,4,{kb:d.multiplyScalar(6).setY(3),icon:'🌀',unblockable:true,color:0x7cb518})}}}}
-// ---------------- HỐ ĐEN (chiêu "Nói")
+// ---------------- HỐ ĐEN (chiêu "Black Hole")
 let BH=null;
 function startBlackhole(f){
  const txt=document.createElement('div');txt.textContent='supermassivegodly blackhole u die';
