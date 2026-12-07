@@ -25,7 +25,7 @@ Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol h
 - Hoạt cảnh Thức Tỉnh riêng: **The Godly Estravol** hoá thành ngọn lửa khổng lồ; **The Eternal Lord** cầm kiếm chạy quanh map chém hạ hết bot rồi bom nguyên tử dội xuống chỗ bot (trừ ngay nửa máu lúc bấm G)
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
 - Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×2, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **1 tiếng** (bot không thức tỉnh được)
-- Bấm **Z**: **Thiên Phạt** — hoạt cảnh toàn màn hình: cận mặt bot gần tâm ngắm nhất, bạn hiện ra sau lưng nó, bot quay lại nhìn rồi bay lên trời, bạn cầm kiếm chém liên hoàn rồi bot tan biến
+- Bấm **Z**: **Thiên Phạt** — hoạt cảnh toàn màn hình: cận mặt bot gần tâm ngắm nhất, bạn hiện ra sau lưng nó, bot quay lại nhìn một lúc, bạn chém một nhát hất nó bay lên trời, bạn cầm kiếm chém liên hoàn rồi bot tan biến
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
 - Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
 

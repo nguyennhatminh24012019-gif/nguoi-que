@@ -338,32 +338,33 @@ function buildScenery(){
  scatter(new THREE.ConeGeometry(1,1,3),mat(),blades);scatter(new THREE.SphereGeometry(1,6,4),mat(),flowers);
  // rừng thông bên ngoài tường
  const trunks=[],leaves=[],T=isTouch?160:320;
- for(let i=0;i<T;){const x=(r()*2-1)*125,z=(r()*2-1)*125;if(Math.max(Math.abs(x),Math.abs(z))<A+6)continue;i++;
+ for(let i=0;i<T;){const x=(r()*2-1)*(A+7),z=(r()*2-1)*(A+7);if(Math.max(Math.abs(x),Math.abs(z))<A+.8)continue;i++;
   const s=.8+r()*.9,c=pick([0x2f6b3a,0x3b7d43,0x285c36,0x4a8c46]);trunks.push({x,y:1.4*s,z,sx:s,sy:s,sz:s,c:0x6b4a2f});
   for(let k=0;k<3;k++)leaves.push({x,y:(3.4+k*1.7)*s,z,sx:s*(2.7-k*.65),sy:s*(3.2-k*.4),sz:s*(2.7-k*.65),ry:r()*6,c})}
  scatter(new THREE.CylinderGeometry(.3,.5,2.8,7),mat(),trunks,true);scatter(new THREE.ConeGeometry(1,1,9),mat(),leaves,true);
  // đá tảng
- const rocks=[];for(let i=0;i<90;){const x=(r()*2-1)*100,z=(r()*2-1)*100;if(Math.max(Math.abs(x),Math.abs(z))<A+3)continue;i++;const s=.5+r()*1.8;rocks.push({x,y:s*.3,z,sx:s,sy:s*(.5+r()*.5),sz:s*(.7+r()*.6),rx:r(),ry:r()*6,c:pick([0x8d8a84,0x77746e,0xa09c93])})}
+ const rocks=[];for(let i=0;i<90;){const x=(r()*2-1)*(A+6),z=(r()*2-1)*(A+6);if(Math.max(Math.abs(x),Math.abs(z))<A+.5)continue;i++;const s=.5+r()*1.8;rocks.push({x,y:s*.3,z,sx:s,sy:s*(.5+r()*.5),sz:s*(.7+r()*.6),rx:r(),ry:r()*6,c:pick([0x8d8a84,0x77746e,0xa09c93])})}
  scatter(new THREE.DodecahedronGeometry(1,0),mat(),rocks,true);
  // dãy núi phía xa: sườn gồ ghề, tuyết phủ đỉnh
  const rockMat=mat({vertexColors:true}),snow=new THREE.Color(0xf2f6fb),col=new THREE.Color();
- for(let i=0;i<36;i++){const a=i/36*Math.PI*2+r()*.12,d=180+r()*45,h=30+r()*42,w=30+r()*24,seed=r()*50,base=pick([0x566672,0x62707a,0x4d5f55]);
+ const spots=[];
+ for(let side=0;side<4;side++)for(let u=-A-8;u<A+8;u+=11){const w=11+r()*6,h=17+r()*17,d=A+w*1.12+r()*2,v=u+r()*5;spots.push({x:side<2?v:(side===2?d:-d),z:side<2?(side?d:-d):v,w,h,near:true})}
+ for(const sx of[-1,1])for(const sz of[-1,1])spots.push({x:sx*(A+15),z:sz*(A+15),w:20,h:36,near:true});
+ for(let i=0;i<36;i++){const a=i/36*Math.PI*2+r()*.12,d=180+r()*45;spots.push({x:Math.cos(a)*d,z:Math.sin(a)*d,h:30+r()*42,w:30+r()*24})}
+ for(const{x:mx,z:mz,w,h,near}of spots){const seed=r()*50,base=pick(near?[0x6e675c,0x7a746a,0x625e57]:[0x566672,0x62707a,0x4d5f55]);
   const geo=new THREE.ConeGeometry(1,1,16,9,true),p=geo.attributes.position,cols=[];
   const noise=(x,y,z)=>{const v=Math.sin(x*12.9+y*78.2+z*37.7+seed)*43758.5;return v-Math.floor(v)-.5};
   for(let k=0;k<p.count;k++){const y=p.getY(k)+.5,x=Math.round(p.getX(k)*1000)/1000,z=Math.round(p.getZ(k)*1000)/1000,ky=Math.round(y*1000)/1000,n=noise(x,ky,z),n2=noise(z,x,ky);
    const f=y>.99?1:1+n*.55;p.setXYZ(k,p.getX(k)*f,p.getY(k)+(y>.01&&y<.99?n2*.09:0),p.getZ(k)*f);
-   col.setHex(base).multiplyScalar(1+n2*.25);if(y+n*.16>.68)col.copy(snow);cols.push(col.r,col.g,col.b)}
+   col.setHex(near&&y+n*.2<.28?0x4f7a38:base).multiplyScalar(1+n2*.25);if(y+n*.16>(near?.74:.68))col.copy(snow);cols.push(col.r,col.g,col.b)}
   geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,rockMat);m.position.set(Math.cos(a)*d,h/2-1,Math.sin(a)*d);m.scale.set(w,h,w);m.rotation.y=r()*6;scene.add(m)}
+  const m=new THREE.Mesh(geo,rockMat);m.position.set(mx,h/2-1,mz);m.scale.set(w,h,w);m.rotation.y=r()*6;scene.add(m)}
 }
 function buildWorld(){
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(560,560),new THREE.MeshStandardMaterial({map:TEX.grass,roughness:1}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);STATIC.push(ground);
  // đường lát đá từ đài trung tâm ra bốn phía
  for(const[w,d,x,z]of[[5,46,0,37],[5,46,0,-37],[46,5,37,0],[46,5,-37,0]]){const t=TEX.slab.clone();t.repeat.set(w/4,d/4);const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:1}));p.rotation.x=-Math.PI/2;p.position.set(x,.015,z);p.receiveShadow=true;scene.add(p)}
- // tường bao bằng đá, có trụ răng cưa
- const walls=[addBox(0,-A-1,A*2+4,2,3,0xd8d2c8,0,{tex:'brick'}),addBox(0,A+1,A*2+4,2,3,0xd8d2c8,0,{tex:'brick'}),addBox(-A-1,0,2,A*2,3,0xd8d2c8,0,{tex:'brick'}),addBox(A+1,0,2,A*2,3,0xd8d2c8,0,{tex:'brick'})];
- walls.forEach((m,i)=>{for(let u=-A;u<=A;u+=4)trim(m,i<2?2:2.2,.8,i<2?2.2:2,i<2?u:0,1.9,i<2?0:u,0xbdb6aa,'brick')});
  // đài trung tâm + bậc thang
  addBox(0,0,16,16,3,0xe8dcc4,0,{tex:'slab'});addBox(0,0,6,6,.4,0xc4574a,3,{tex:'slab'});
  for(let s=0;s<4;s++)for(let i=0;i<6;i++){const h=(i+1)*.5,off=8+(5-i)+.5;const b=s===0?[0,off,5,1]:s===1?[0,-off,5,1]:s===2?[off,0,1,5]:[-off,0,1,5];addBox(b[0],b[1],b[2],b[3],h,0xd9c8a9,0,{tex:'slab'})}
@@ -1015,7 +1016,11 @@ function updateFin(dt){
   if(F.T>.45&&!F.shown){F.shown=true;burst(mine.clone().add(new V3(0,1.2,0)),16,0x222222,4,.2,.45,0,0);tone(55,.9,'sawtooth',.14,.6)}
   F.cam.copy(B).addScaledVector(fw,2.7-.4*ease(F.T/1.4)-.6*pull).addScaledVector(side,-.2+4.4*pull).add(new V3(0,2+.2*pull,0));
   F.look.copy(B).addScaledVector(fw,-.85*pull).addScaledVector(side,.4*pull).add(new V3(0,1.85-.35*pull,0));
-  if(F.T>3){F.roll=0;F.turn=Math.PI;f.cine=false;f.grabPose='wind';t.cine=false;t.model.head.rotation.z=0;t.heldBy=f;ring(B,7,0xffffff,.4);burst(B.clone().add(new V3(0,.4,0)),30,0xb08968,10,.25,.6,10,0);G.shake=.5;SFX.heavy(0);cineFlash();next()}
+  if(F.T>3.5){ // bot nhìn xong: giơ kiếm rồi chém
+   f.cine=false;f.grabPose=F.T<3.95?'wind':'throw';
+   if(F.T>=3.95){const k=ease((F.T-3.95)/.12);finPlace(f,mine.x+(B.x-mine.x)*.4*k,B.y,mine.z+(B.z-mine.z)*.4*k);
+    if(!F.cut){F.cut=true;const c=t.center();beam(c.clone().addScaledVector(side,-2.2).add(new V3(0,1.3,0)),c.clone().addScaledVector(side,2.2).add(new V3(0,-1,0)),0xff2a4d,.5,.22);burst(c,20,0xffffff,10,.16,.35,0);slash2D(true);cineFlash();SFX.swing(0);SFX.heavy(0);G.shake=.6}}}
+  if(F.T>4.4){cineCv().getContext('2d').clearRect(0,0,cineCv().width,cineCv().height);F.roll=0;F.turn=Math.PI;f.cine=false;f.grabPose='wind';t.cine=false;t.model.head.rotation.z=0;t.heldBy=f;ring(B,7,0xffffff,.4);burst(B.clone().add(new V3(0,.4,0)),30,0xb08968,10,.25,.6,10,0);G.shake=.5;SFX.heavy(0);cineFlash();next()}
  }else if(F.ph===1){ // bot bay lên trời
   t.heldBy=f;const k=Math.min(1,F.T/.9),e=1-Math.pow(1-k,3);finPlace(t,B.x,B.y+SKYH*e,B.z);
   fx({pos:t.center().add(new V3(rand(-.4,.4),-1,rand(-.4,.4))),color:0xffffff,size:.35,life:.45,add:1,op:.7});
@@ -1319,7 +1324,7 @@ function updateCamera(dt){
  const right=new V3(-Math.cos(camYaw),0,Math.sin(camYaw));
  let d=camDist;
  // tránh camera chui vào khối
- for(let s=.5;s<=camDist;s+=.25){const p=target.clone().addScaledVector(fw,-s).addScaledVector(right,.9*s/camDist);if(insideSolid(p)||p.y<.2){d=Math.max(1.2,s-.3);break}}
+ for(let s=.5;s<=camDist;s+=.25){const p=target.clone().addScaledVector(fw,-s).addScaledVector(right,.9*s/camDist);if(insideSolid(p)||p.y<.2||Math.abs(p.x)>A+.5||Math.abs(p.z)>A+.5){d=Math.max(1.2,s-.3);break}}
  const pos=target.clone().addScaledVector(fw,-d).addScaledVector(right,.9*d/camDist);
  if(G.shake>0)pos.add(new V3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(G.shake));
  camera.position.copy(pos);camera.lookAt(target.clone().addScaledVector(fw,10));
