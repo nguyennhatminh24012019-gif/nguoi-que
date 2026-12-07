@@ -242,7 +242,7 @@ const POWERS={
  dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
  dark_say:{ch:1,name:'Black Hole',icon:'🕳️',cd:40,desc:'Bầu trời hiện chữ rồi hố đen to hơn cả map nuốt chửng'},
  dark_fling:{ch:1,name:'Fling',icon:'🚀',cd:14,desc:'Tự bay lên trời, chọn 1 bot rồi clutch rơi xuống snipe nó'},
- dark_grab:{ch:1,name:'Lethal Ground Chain',icon:'🪨',cd:20,desc:'Cúi xuống tóm 1 bot, lôi nó trên mặt đất cày thành vệt đất, giết 1 bot mỗi lần'}
+ dark_grab:{ch:1,name:'Lethal Ground Chain',icon:'🪨',cd:20,desc:'Tóm 1 bot rồi tự lái bằng WASD trong 8 giây, lôi nó cày thành vệt đất, giết 1 bot mỗi lần'}
 };
 const PKEYS=Object.keys(POWERS).filter(k=>!POWERS[k].ch);
 const CHARS={
@@ -951,7 +951,7 @@ function updateAK(dt){if(!AK.g)return;if(AK.t<=0){AK.g.visible=false;return}
   t.invulnT=0;damage(t,o,6,{noStun:false,kb:new V3(dir.x,0,dir.z).normalize().multiplyScalar(1.5),icon:'🔫',unblockable:true,color:0xffe08a})}
 }
 // ---------------- LETHAL GROUND CHAIN
-let GR=null;const TRAIL=[];
+let GR=null;const TRAIL=[],GRAB_T=8; // số giây người chơi được lái
 function startGrab(f){
  const ap=f.isPlayer?f.aimPoint:f.pos;
  const vs=G.fighters.filter(t=>t!==f&&!t.dead&&!t.nuked).sort((a,b)=>a.pos.distanceTo(ap)-b.pos.distanceTo(ap));
@@ -969,26 +969,39 @@ function updateGrab(dt){
  for(let i=TRAIL.length-1;i>=0;i--){TRAIL[i].t-=dt;if(TRAIL[i].t<=0)TRAIL.splice(i,1)}
  if(!GR)return;const g=GR,f=g.f,t=g.t;g.T+=dt;
  if(f.dead){if(!t.dead){t.state='free'}endGrab();return}
- f.vel.set(0,0,0);
+ f.vel.set(0,0,0);f.state='cast';f.stateT=30; // khoá đòn khác trong lúc đang lôi
  if(g.ph<2&&t.dead){endGrab();return}
  if(g.ph===0){ // tóm từ xa, kéo bot về chỗ mình
   f.grabPose='reach';t.heldBy=f;f.yaw=Math.atan2(t.pos.x-f.pos.x,t.pos.z-f.pos.z);for(let i=0;i<3;i++){const p=f.pos.clone().lerp(t.pos,Math.random());p.y=groundAt(p.x,p.z,p.y+1)+.1;clod(p,rand(.15,.4),0x8a5a2b,new V3(rand(-1,1),rand(2,5),rand(-1,1)),.35,14)}
   t.vel.set(0,0,0);t.state='hurt';t.stateT=.3;
   const tgt=new V3(f.pos.x+Math.sin(f.yaw)*1.5,f.pos.y+.12,f.pos.z+Math.cos(f.yaw)*1.5);t.pos.lerp(tgt,Math.min(1,dt*9));
-  if(g.T>.6){g.ph=1;g.T=0;ring(f.pos,5,0xa9743f,.4);burst(t.center(),20,0x8a5a2b,9,.18,.5,12,0)}
- }else if(g.ph===1){ // chạy quanh map, cày thành vệt đất
-  const wp=g.path[g.pi];if(!wp){g.ph=2;g.T=0;return}
-  const dx=wp.x-f.pos.x,dz=wp.z-f.pos.z,L=Math.hypot(dx,dz);
-  if(L<2.5||g.T>2.6){g.pi++;if(g.T>2.6){g.ph=2;g.T=0}}else{
-   f.yaw=Math.atan2(dx,dz);const sp=26*dt,nx=f.pos.x+dx/L*sp,nz=f.pos.z+dz/L*sp;
-   if(!blockedAt(nx,nz,f.pos.y)){f.pos.x=nx;f.pos.z=nz;f.pos.y=groundAt(nx,nz,f.pos.y+1)}else g.pi++}
-  f.grabPose='drag';f.walkPhase+=dt*26;f.model.root.rotation.y=f.yaw;grabHold(f,t);
+  if(g.T>.6){g.ph=1;g.T=0;g.yaw=f.yaw;ring(f.pos,5,0xa9743f,.4);burst(t.center(),20,0x8a5a2b,9,.18,.5,12,0)}
+ }else if(g.ph===1){ // lôi bot cày thành vệt đất: người chơi tự lái, bot thì chạy theo đường định sẵn
+  let moving=true;
+  if(f.isPlayer){
+   const left=GRAB_T-g.T;if(left<=0){g.ph=2;g.T=0;return}
+   showCenter(`<div style="font-size:.45em;margin-top:-30vh">🪨 ${isTouch?'Cần điều khiển':'WASD'} để lái · ${Math.ceil(left)}s</div>`,.2);
+   const mx=input.mx,mz=input.mz;moving=Math.hypot(mx,mz)>.1;
+   if(moving){g.yaw=Math.atan2(mx,mz);const sp=22*dt;
+    const nx=f.pos.x+mx*sp;if(!blockedAt(nx,f.pos.z,f.pos.y))f.pos.x=nx;
+    const nz=f.pos.z+mz*sp;if(!blockedAt(f.pos.x,nz,f.pos.y))f.pos.z=nz}
+   f.pos.y=groundAt(f.pos.x,f.pos.z,f.pos.y+1);f.yaw=g.yaw;
+  }else{
+   const wp=g.path[g.pi];if(!wp){g.ph=2;g.T=0;return}
+   const dx=wp.x-f.pos.x,dz=wp.z-f.pos.z,L=Math.hypot(dx,dz);
+   if(L<2.5||g.T>2.6){g.pi++;if(g.T>2.6){g.ph=2;g.T=0}}else{
+    f.yaw=Math.atan2(dx,dz);const sp=26*dt,nx=f.pos.x+dx/L*sp,nz=f.pos.z+dz/L*sp;
+    if(!blockedAt(nx,nz,f.pos.y)){f.pos.x=nx;f.pos.z=nz;f.pos.y=groundAt(nx,nz,f.pos.y+1)}else g.pi++}
+  }
+  f.grabPose='drag';if(moving)f.walkPhase+=dt*26;f.model.root.position.copy(f.pos);f.model.root.rotation.y=f.yaw;grabHold(f,t);
+  if(moving){
   burst(t.pos.clone().add(new V3(0,.2,0)),2,0xb08968,4,.22,.45,6,0); // bụi quanh bot bị lôi
   if(Math.random()<.7)clod(t.pos.clone().add(new V3(rand(-.4,.4),.2,rand(-.4,.4))),rand(.2,.45),0x6f4518,new V3(-Math.sin(f.yaw)*5+rand(-3,3),rand(4,8),-Math.cos(f.yaw)*5+rand(-3,3)),.6,22);
   g.trailT-=dt;if(g.trailT<=0){g.trailT=.05;TRAIL.push({x:f.pos.x,z:f.pos.z,t:3});const sz=rand(1.8,2.8);
    fx({pos:new V3(f.pos.x,f.pos.y+.05,f.pos.z),sc:new V3(sz,.04,sz),color:0x4a2c12,life:3,op:.85});
    for(const side of[-1,1]){const r=sz*.5*side;clod(new V3(f.pos.x+Math.cos(f.yaw)*r,f.pos.y+.15,f.pos.z-Math.sin(f.yaw)*r),rand(.35,.75),Math.random()<.5?0x8a5a2b:0x6f4518,new V3(),3,0)}
    burst(f.pos.clone().add(new V3(0,.3,0)),3,0xa9743f,5,.15,.4,10,0)}
+  }
   g.tickT-=dt;if(g.tickT<=0){g.tickT=.3;for(const o of G.fighters){if(o===f||o===t||o.dead)continue;for(const q of TRAIL){if(Math.hypot(o.pos.x-q.x,o.pos.z-q.z)<2.2){damage(o,f,22,{kb:new V3(rand(-2,2),4,rand(-2,2)),icon:'🪨',unblockable:true,color:0xa9743f});break}}}}
  }else{ // kết thúc: một lần tóm là giết một bot
   const p=t.pos.clone();ring(p,7,0xa9743f,.5);ring(p,4,0xffffff,.3);burst(p.clone().add(new V3(0,.6,0)),35,0x8a5a2b,12,.25,.7,14,0);for(let i=0;i<14;i++)clod(p.clone().add(new V3(0,.3,0)),rand(.3,.8),0x6f4518,new V3(rand(-7,7),rand(5,12),rand(-7,7)),.9,24);G.shake=Math.max(G.shake,distShake(p,.7));SFX.boom(dist(t));
