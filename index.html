@@ -953,7 +953,7 @@ function updateAK(dt){if(!AK.g)return;if(AK.t<=0){AK.g.visible=false;return}
 // ---------------- LETHAL GROUND CHAIN
 let GR=null;const TRAIL=[];
 // ---- bản đồ bí mật: đường đua neon giữa hư không, cuối đường mới hạ được bot
-const SEC_Y=500,SEC_LEN=4800,SEC_W=15,SEC_SPEED=800,SEC_KMH='1'+'0'.repeat(187)+' km/h';let SEC=null;
+const SEC_Y=500,SEC_LEN=4800,SEC_W=15,SEC_SPEED=800,SEC_KMH='1'+'0'.repeat(720)+' km/h';let SEC=null;
 function buildSecret(){
  const g=new THREE.Group(),box=new THREE.BoxGeometry(1,1,1),mats={};
  const mat=c=>mats[c]||(mats[c]=new THREE.MeshBasicMaterial({color:c}));
@@ -1011,7 +1011,7 @@ function updateGrab(dt){
   f.pos.y=SEC_Y;f.yaw=g.yaw;f.grabPose='drag';f.model.root.position.copy(f.pos);f.model.root.rotation.y=f.yaw;grabHold(f,t);
   camera.fov+=((moving?105:75)-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix();
   const done=(f.pos.z-oz)/SEC_LEN;
-  showCenter(`<div style="font-size:.42em;margin-top:-6vh"><span style="display:block;max-width:92vw;margin:auto;font-size:.8em;word-break:break-all">🚀 ${moving?SEC_KMH:'0 km/h'}</span>${isTouch?'Đẩy cần lên':'Giữ W'} để tới cuối bản đồ bí mật · ${Math.floor(done*100)}%</div>`,.2);
+  showCenter(`<div style="font-size:.42em;margin-top:-6vh"><span style="display:block;max-width:92vw;margin:auto;font-size:.6em;line-height:1.1;word-break:break-all">🚀 ${moving?SEC_KMH:'0 km/h'}</span>${isTouch?'Đẩy cần lên':'Giữ W'} để tới cuối bản đồ bí mật · ${Math.floor(done*100)}%</div>`,.2);
   if(done>=1){g.ph=2;g.T=0}
  }else if(g.ph===1){ // bot dùng chiêu: chạy theo đường định sẵn, cày thành vệt đất
    const wp=g.path[g.pi];if(!wp){g.ph=2;g.T=0;return}
