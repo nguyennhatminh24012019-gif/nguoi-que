@@ -242,7 +242,7 @@ const POWERS={
  dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
  dark_say:{ch:1,name:'Black Hole',icon:'🕳️',cd:40,desc:'Bầu trời hiện chữ rồi hố đen to hơn cả map nuốt chửng'},
  dark_fling:{ch:1,name:'Fling',icon:'🚀',cd:14,desc:'Tự bay lên trời, chọn 1 bot rồi clutch rơi xuống snipe nó'},
- dark_grab:{ch:1,name:'Lethal Ground Chain',icon:'🪨',cd:20,desc:'Tóm 1 bot, tự lái 1 tỷ tỷ km/h tới cuối bản đồ bí mật rồi mới hạ nó'}
+ dark_grab:{ch:1,name:'Lethal Ground Chain',icon:'🪨',cd:20,desc:'Tóm 1 bot, tự lái siêu tốc tới cuối bản đồ bí mật rồi mới hạ nó'}
 };
 const PKEYS=Object.keys(POWERS).filter(k=>!POWERS[k].ch);
 const CHARS={
@@ -953,7 +953,7 @@ function updateAK(dt){if(!AK.g)return;if(AK.t<=0){AK.g.visible=false;return}
 // ---------------- LETHAL GROUND CHAIN
 let GR=null;const TRAIL=[];
 // ---- bản đồ bí mật: đường đua neon giữa hư không, cuối đường mới hạ được bot
-const SEC_Y=500,SEC_LEN=2400,SEC_W=15,SEC_SPEED=320,SEC_KMH='1.000.000.000.000.000.000 km/h';let SEC=null;
+const SEC_Y=500,SEC_LEN=4800,SEC_W=15,SEC_SPEED=800,SEC_KMH='1'+'0'.repeat(187)+' km/h';let SEC=null;
 function buildSecret(){
  const g=new THREE.Group(),box=new THREE.BoxGeometry(1,1,1),mats={};
  const mat=c=>mats[c]||(mats[c]=new THREE.MeshBasicMaterial({color:c}));
@@ -964,7 +964,7 @@ function buildSecret(){
  const arch=new THREE.TorusGeometry(SEC_W+3,.35,6,32,Math.PI),cols=[0xff2a6d,0x00e5ff,0xffd166,0x52ff7a];
  for(let z=60,i=0;z<SEC_LEN;z+=70,i++)add(arch,cols[i%4],0,0,z);
  const star=new THREE.OctahedronGeometry(1,0);
- for(let i=0;i<500;i++)add(star,0xffffff,(Math.random()<.5?-1:1)*rand(24,90),rand(-25,50),rand(0,SEC_LEN+100)).scale.setScalar(rand(.15,.6));
+ for(let i=0;i<1000;i++)add(star,0xffffff,(Math.random()<.5?-1:1)*rand(24,90),rand(-25,50),rand(0,SEC_LEN+100)).scale.setScalar(rand(.15,.6));
  // cổng đích khổng lồ ở cuối đường
  for(const[r,c]of[[18,0xffd166],[13,0xff2a6d],[8,0xffffff]])add(new THREE.TorusGeometry(r,1.1,8,48),c,0,6,SEC_LEN+8);
  add(box,0xffd166,0,.06,SEC_LEN,SEC_W*2,.1,5);
@@ -1011,7 +1011,7 @@ function updateGrab(dt){
   f.pos.y=SEC_Y;f.yaw=g.yaw;f.grabPose='drag';f.model.root.position.copy(f.pos);f.model.root.rotation.y=f.yaw;grabHold(f,t);
   camera.fov+=((moving?105:75)-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix();
   const done=(f.pos.z-oz)/SEC_LEN;
-  showCenter(`<div style="font-size:.42em;margin-top:-6vh">🚀 ${moving?SEC_KMH:'0 km/h'}<br>${isTouch?'Đẩy cần lên':'Giữ W'} để tới cuối bản đồ bí mật · ${Math.floor(done*100)}%</div>`,.2);
+  showCenter(`<div style="font-size:.42em;margin-top:-6vh"><span style="display:block;max-width:92vw;margin:auto;font-size:.8em;word-break:break-all">🚀 ${moving?SEC_KMH:'0 km/h'}</span>${isTouch?'Đẩy cần lên':'Giữ W'} để tới cuối bản đồ bí mật · ${Math.floor(done*100)}%</div>`,.2);
   if(done>=1){g.ph=2;g.T=0}
  }else if(g.ph===1){ // bot dùng chiêu: chạy theo đường định sẵn, cày thành vệt đất
    const wp=g.path[g.pi];if(!wp){g.ph=2;g.T=0;return}
