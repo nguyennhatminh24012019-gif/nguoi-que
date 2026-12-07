@@ -1011,7 +1011,7 @@ function updateGrab(dt){
   f.pos.y=SEC_Y;f.yaw=g.yaw;f.grabPose='drag';f.model.root.position.copy(f.pos);f.model.root.rotation.y=f.yaw;grabHold(f,t);
   camera.fov+=((moving?105:75)-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix();
   const done=(f.pos.z-oz)/SEC_LEN;
-  showCenter(`<div style="font-size:.42em;margin-top:-6vh"><span style="display:block;max-width:92vw;margin:auto;font-size:.6em;line-height:1.1;word-break:break-all">🚀 ${moving?SEC_KMH:'0 km/h'}</span>${isTouch?'Đẩy cần lên':'Giữ W'} để tới cuối bản đồ bí mật · ${Math.floor(done*100)}%</div>`,.2);
+  showCenter(`<div style="font-size:.42em;margin-top:-6vh"><span style="display:block;max-width:92vw;margin:auto;font-size:1.4em;line-height:1.2">🚀 ${moving?SEC_KMH:'0 km/h'}</span>${isTouch?'Đẩy cần lên':'Giữ W'} để tới cuối bản đồ bí mật · ${Math.floor(done*100)}%</div>`,.2);
   if(done>=1){g.ph=2;g.T=0}
  }else if(g.ph===1){ // bot dùng chiêu: chạy theo đường định sẵn, cày thành vệt đất
    const wp=g.path[g.pi];if(!wp){g.ph=2;g.T=0;return}
