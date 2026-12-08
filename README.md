@@ -8,7 +8,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 - **Sức mạnh**, chọn 4 trong 11 (phím 1–4), **không có thời gian hồi chiêu**: bấm lúc nào dùng lúc đó:
   🔥 Vòng Lửa · 🛡️ Khiên Thần · ⚡ Lướt Sấm · ☄️ Cầu Lửa · 🌪️ Đấm Gió · ❄️ Băng Giá · 💥 Dậm Thiên Thạch · 💚 Hồi Phục · 🌀 Hố Đen · 🌋 **Núi Diệt Thế** (núi lửa phá nát map và hạ gục mọi bot, bạn thì không sao; map tự hồi phục sau 25 giây) · ☢️ **Bom Nguyên Tử** (thả bom xuống 5 bot ngẫu nhiên, mỗi quả nổ thành nấm mây và hạ gục bot đó)
 - **Bản đồ vô tận**: đi hướng nào cũng có rừng, đá, đồng cỏ mới; bot luôn bám theo quanh bạn
-- Bạn có **10.000 máu** (thức tỉnh = 1.000.000 máu), mỗi bot **1000 máu** và không thức tỉnh được. Luôn có **10 bot** đối thủ; chọn độ khó (Dễ / Thường / Khó / 😈 **Ác Mộng**: bot cực nhanh, đỡ đòn giỏi, đều dùng chiêu nhân vật, bầu trời đỏ máu)
+- Bạn có **10.000 máu** (thức tỉnh = 1.000.000 máu), mỗi bot **1000 máu** và không thức tỉnh được. Luôn có **100 bot** đối thủ; chọn độ khó (Dễ / Thường / Khó / 😈 **Ác Mộng**: bot cực nhanh, đỡ đòn giỏi, đều dùng chiêu nhân vật, bầu trời đỏ máu)
 
 ## Nhân vật (nút 👤 góc trên bên trái, hoặc phím C, đổi được cả trong trận)
 | Nhân vật | Phong cách | Chiêu 1–4 |
@@ -16,10 +16,10 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | 🎨 Tự Do | dùng 4 sức mạnh tự chọn | — |
 | 🟢 Wild Spoken | siêu năng lực, điều khiển đá | Ném Đá · Bóp Nát · Bão Tâm Linh · Mưa Thiên Thạch |
 | 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
-| 💢 KJ | võ sĩ hoạt cảnh | Liên Kích Lướt · Không Chiến · Cước Lốc Xoáy · Tuyệt Kỹ KJ (hoạt cảnh toàn màn hình) |
+| 💢 KJ 🔒 | võ sĩ hoạt cảnh, **mở khoá sau 100 lần hạ gục**, thức tỉnh (G) có hoạt cảnh va chạm 10 km rồi hồi sinh bản đồ | Liên Kích Lướt · Không Chiến · Cước Lốc Xoáy · Tuyệt Kỹ KJ (hoạt cảnh toàn màn hình) |
 | 👑 The Eternal Lord 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Black Hole (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Lethal Ground Chain (tóm 1 bot, lôi nó vào **bản đồ bí mật**, bạn tự lái bằng WASD (điện thoại: cần điều khiển) với tốc độ 1 và 147 số 0 km/h, tới cổng cuối đường mới hạ nó rồi quay về) |
 
-Bot được chia đều Wild Spoken, Eclipse và Tự Do (độ khó cao nhất thì không có Tự Do). Bot **không bao giờ** được KJ hay The Eternal Lord.
+Mỗi trận có **100 bot**, nhà cửa mọc khắp bản đồ. Bot được chia đều Wild Spoken, Eclipse và Tự Do (độ khó cao nhất thì không có Tự Do). Bot **không bao giờ** được KJ hay The Eternal Lord.
 
 ## Trong trận
 - Hạ gục ai thì máu bắn tung toé và để lại vũng máu trên sân
