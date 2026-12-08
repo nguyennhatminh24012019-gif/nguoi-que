@@ -15,15 +15,15 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 |---|---|---|
 | 🎨 Tự Do | dùng 4 sức mạnh tự chọn | — |
 | 🟢 Wild Spoken | siêu năng lực, điều khiển đá | Ném Đá · Bóp Nát · Bão Tâm Linh · Mưa Thiên Thạch |
-| 👊 The Godly Estravol | anh hùng nắm đấm | Liên Hoàn Quyền · Một Cú Đấm · Sóng Chấn Động · Móc Lên Trời |
 | 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
+| 💢 KJ | võ sĩ hoạt cảnh | Liên Kích Lướt · Không Chiến · Cước Lốc Xoáy · Tuyệt Kỹ KJ (hoạt cảnh toàn màn hình) |
 | 👑 The Eternal Lord 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Black Hole (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Lethal Ground Chain (tóm 1 bot, lôi nó vào **bản đồ bí mật**, bạn tự lái bằng WASD (điện thoại: cần điều khiển) với tốc độ 1 và 147 số 0 km/h, tới cổng cuối đường mới hạ nó rồi quay về) |
 
-Bot được chia đều mọi nhân vật: Wild Spoken, Godly Estravol, Eclipse và Tự Do (độ khó cao nhất thì không có Tự Do). Bot **không bao giờ** được The Eternal Lord, kể cả khi đã hạ gục 2 lần.
+Bot được chia đều Wild Spoken, Eclipse và Tự Do (độ khó cao nhất thì không có Tự Do). Bot **không bao giờ** được KJ hay The Eternal Lord.
 
 ## Trong trận
 - Hạ gục ai thì máu bắn tung toé và để lại vũng máu trên sân
-- Hoạt cảnh Thức Tỉnh riêng: **The Godly Estravol** hoá thành ngọn lửa khổng lồ; **The Eternal Lord** cầm kiếm chạy quanh map chém hạ hết bot rồi bom nguyên tử dội xuống chỗ bot (trừ ngay nửa máu lúc bấm G)
+- Hoạt cảnh Thức Tỉnh riêng: **The Eternal Lord** cầm kiếm chạy quanh map chém hạ hết bot rồi bom nguyên tử dội xuống chỗ bot (trừ ngay nửa máu lúc bấm G)
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
 - Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×2, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **1 tiếng** (bot không thức tỉnh được)
 - Bấm **Z**: **Thiên Phạt** — hoạt cảnh toàn màn hình: cận mặt bot gần tâm ngắm nhất, bạn hiện ra sau lưng nó, bot quay lại nhìn một lúc, bạn chém một nhát hất nó bay lên trời, bạn cầm kiếm chém liên hoàn rồi bot tan biến
