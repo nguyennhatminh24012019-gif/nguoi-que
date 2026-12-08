@@ -236,7 +236,7 @@ const POWERS={
  ecl_slash:{ch:1,name:'Trảm Ảnh',icon:'🗡️',cd:8,desc:'Lướt xuyên qua, chém nhiều nhát'},
  ecl_eclipse:{ch:1,name:'Nhật Thực',icon:'🌑',cd:22,desc:'Trời tối sầm, chém mọi kẻ quanh mình'},
  kj_tornado:{ch:1,name:'Lốc Xoáy Thần Kaisen',icon:'🌪️',cd:30,desc:'Lốc xoáy 100 KM quét vào bản đồ, hạ cả 100 bot'},
- kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Đấm xuyên 4 bức tường, hạ 50 bot'},
+ kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Đấm vỡ 4 lớp vật lý, hét lên, hạ 50 bot gần nhất'},
  kj_seasons:{ch:1,name:'Five Seasons',icon:'💠',cd:12,desc:'Không gian vỡ như kính, nổ năng lượng diện rộng'},
  kj_dropkick:{ch:1,name:'20-20-20 Dropkick',icon:'🦵',cd:6,desc:'Lao tới đá móc, kết liễu 1 mục tiêu'},
  dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
@@ -1472,10 +1472,13 @@ function updateKT(dt){
   if(F.T>2.2){endFin();showCenter('🌪️ HẠ GỤC TẤT CẢ BOT! 🌪️',2)}
  }
 }
-// ================= UNLIMITED FLEX WORKS: đấm xuyên 4 bức tường rồi hạ 50 bot
-const KF_Y=1500,KF_WALL=[6,11,16,21],KF_LINE='なぜならば、これで終わりだからだ！';
-function kjVoice(){const S=window.speechSynthesis;if(!S)return;S.cancel();const ja=S.getVoices().find(v=>/^ja/i.test(v.lang));
- const u=new SpeechSynthesisUtterance(ja?KF_LINE:'Nazenaraba. Koreh deh owari dakara da!');u.lang=ja?'ja-JP':'en-US';if(ja)u.voice=ja;u.rate=.95;u.pitch=.65;u.volume=1;S.speak(u)}
+// ================= UNLIMITED FLEX WORKS: một cú đấm vào không khí làm vỡ 4 lớp vật lý, KJ hét, 50 bot gần nhất chết
+const KF_Y=1500,KF_LINE='なぜならば、これで終わりだからだ！';
+const KF_LAYER=[ // khoảng cách, màu, tên lớp
+ {z:3.5,c:0x7dff9a,n:'TRỌNG LỰC'},{z:7,c:0x5fd8ff,n:'ÂM THANH'},{z:10.5,c:0xffe066,n:'ÁNH SÁNG'},{z:14,c:0xd58bff,n:'KHÔNG - THỜI GIAN'}];
+function kjVoice(){tone(150,2.6,'sawtooth',.07,.6);noise(2.4,.12,700);
+ const S=window.speechSynthesis;if(!S)return;S.cancel();const all=S.getVoices().filter(v=>/^ja/i.test(v.lang)),ja=all.find(v=>/ichiro|keita|daichi|naoki|otoya|hattori/i.test(v.name))||all[0];
+ const u=new SpeechSynthesisUtterance(ja?KF_LINE:'Nazenaraba! Koreh deh owari dakara da!');u.lang=ja?'ja-JP':'en-US';if(ja)u.voice=ja;u.rate=1.05;u.pitch=.55;u.volume=1;S.speak(u)}
 if(window.speechSynthesis)speechSynthesis.getVoices(); // nạp sẵn danh sách giọng
 function kjSub(a){const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height;if(!(a>0))return;g.save();g.globalAlpha=Math.min(1,a);g.textAlign='center';g.lineJoin='round';
  const line=(t,y,px,col)=>{g.font=`800 ${px}px system-ui,sans-serif`;g.lineWidth=6;g.strokeStyle='#000';g.strokeText(t,W/2,y,W*.94);g.fillStyle=col;g.fillText(t,W/2,y,W*.94)};
@@ -1483,51 +1486,58 @@ function kjSub(a){const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height;if(
 function startKF(f){
  if(!startFin(f,f.pos))return false;
  const F=FIN;F.type='kflex';F.fl=0;F.roll=0;F.hitW=0;flashEl().style.opacity=0;f.cine=false;setWeapon(f,'fists');
- const O=new V3(F.home.x,KF_Y,F.home.z),d=new V3(0,0,1),side=new V3(1,0,0);F.O=O;F.stuff=[];const add=m=>{scene.add(m);F.stuff.push(m);return m};
+ const O=new V3(F.home.x,KF_Y,F.home.z);F.O=O;F.stuff=[];const add=m=>{scene.add(m);F.stuff.push(m);return m};
  const basic=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false,toneMapped:false},o));
  const sky=canvasTex(16,256,(c,w,h)=>{const gr=c.createLinearGradient(0,0,0,h);for(const[k,col]of[[0,'#1b1440'],[.35,'#5b2a6e'],[.5,'#ff8a4a'],[.55,'#3a2030'],[1,'#120a14']])gr.addColorStop(k,col);c.fillStyle=gr;c.fillRect(0,0,w,h)});
- add(new THREE.Mesh(new THREE.SphereGeometry(190,32,24),basic({map:sky,side:THREE.BackSide}))).position.copy(O);
+ F.sky=add(new THREE.Mesh(new THREE.SphereGeometry(190,32,24),basic({map:sky,side:THREE.BackSide})));F.sky.position.copy(O);
  const st=TEX.slab.clone();st.repeat.set(60,60);const floor=add(new THREE.Mesh(new THREE.CircleGeometry(185,48),new THREE.MeshStandardMaterial({map:st,roughness:1})));floor.rotation.x=-Math.PI/2;floor.position.copy(O);
  const lamp=add(new THREE.PointLight(0xffe0c0,900,90,1.6));lamp.position.set(O.x+9,O.y+11,O.z-3);const lamp2=add(new THREE.PointLight(0xffc090,900,90,1.6));lamp2.position.set(O.x+8,O.y+9,O.z+24);
- // 4 bức tường gạch, mỗi viên là một vật thể riêng để vỡ ra
- const geo=new THREE.BoxGeometry(1.5,.85,.9),mats=[0xb5563a,0xa2472f,0xc4684a].map(c=>new THREE.MeshStandardMaterial({color:c,map:TEX.brick,roughness:.9}));
- F.walls=KF_WALL.map(z=>{const list=[];for(let y=0;y<7;y++)for(let x=-4;x<=4;x++){const m=add(new THREE.Mesh(geo,mats[(x+y+9)%3]));m.position.set(O.x+x*1.52+(y%2?.5:0),O.y+.45+y*.87,O.z+z);list.push(m)}return list});
- // 50 bot gần nhất đứng sau bức tường thứ 4
+ // 4 lớp vật lý: tấm kính phát sáng chắn trước mặt
+ const pane=canvasTex(512,320,(c,w,h)=>{c.fillStyle='rgba(255,255,255,.16)';c.fillRect(0,0,w,h);c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;
+  for(let x=32;x<w;x+=64){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}for(let y=32;y<h;y+=64){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
+  c.strokeStyle='#fff';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12)});
+ F.layers=KF_LAYER.map((L,i)=>{const m=add(new THREE.Mesh(new THREE.PlaneGeometry(11+i*2,7+i*1.2),basic({map:pane,color:L.c,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false})));m.position.set(O.x,O.y+(7+i*1.2)/2,O.z+L.z);return m});
+ // 50 bot gần nhất đứng sau lớp thứ 4
  const v=G.fighters.filter(o=>o!==f&&!o.dead&&!o.nuked&&(!o.heldBy||o===F.t)).sort((a,b)=>a.pos.distanceTo(F.home)-b.pos.distanceTo(F.home)).slice(0,50);
- kjHold(F,v);F.slots=v.map((o,i)=>new V3(O.x+(i%10-4.5)*1.7+rand(-.2,.2),O.y,O.z+27+Math.floor(i/10)*2.2));
- finPlace(f,O.x,O.y,O.z);kjVoice();tone(60,3.2,'sawtooth',.07,1.4);return true}
-function kfBreak(F,i){const O=F.O;for(const m of F.walls[i]){const near=Math.max(.2,1-Math.hypot(m.position.x-O.x,m.position.y-O.y-1.4)/8),k=F.stuff.indexOf(m);if(k>=0)F.stuff.splice(k,1);
-  const d=m.clone();d.material=m.material.clone();scene.remove(m);scene.add(d);
-  G.debris.push({m:d,vel:new V3((m.position.x-O.x)*rand(1,3),(m.position.y-O.y)*rand(.5,2)+rand(0,5),rand(8,30)*near),av:new V3(rand(-9,9),rand(-9,9),rand(-9,9)),life:rand(2.2,3.2)})}
- const p=new V3(O.x,O.y+1.4,O.z+KF_WALL[i]);burst(p,30,0xffd1a0,16,.25,.5,8);burst(p,20,0xb5563a,10,.35,.7,14,0);fx({pos:p,color:0xffffff,size:.6,grow:24,life:.22,add:1,op:.8});noise(.35,.4,900);SFX.boom(0);G.shake=1;F.fl=.45}
+ kjHold(F,v);F.slots=v.map((o,i)=>new V3(O.x+(i%10-4.5)*1.7+rand(-.2,.2),O.y,O.z+20+Math.floor(i/10)*2.2));
+ finPlace(f,O.x,O.y,O.z);tone(60,1.4,'sawtooth',.09,2);return true}
+// vỡ một lớp: tấm kính thành mảnh, màn hình nứt, trời đổi màu
+function kfBreak(F,i){const O=F.O,L=KF_LAYER[i],m=F.layers[i],w=11+i*2,h=7+i*1.2;scene.remove(m);
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([0,.7,0,-.5,-.35,0,.55,-.25,0],3));
+ for(let n=0;n<70;n++){const s=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:n%3?L.c:0xffffff,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false,fog:false}));
+  const x=rand(-w/2,w/2),y=rand(0,h);s.position.set(O.x+x,O.y+y,O.z+L.z);s.scale.setScalar(rand(.4,1.5));scene.add(s);
+  G.debris.push({m:s,vel:new V3(x*rand(1,2.5),(y-1.5)*rand(1,2.5),rand(4,22)),av:new V3(rand(-12,12),rand(-12,12),rand(-12,12)),life:rand(1.2,2)})}
+ const p=new V3(O.x,O.y+1.5,O.z+L.z);ring(p,12+i*3,L.c,.45);burst(p,30,L.c,18,.25,.5,0);fx({pos:p,color:0xffffff,size:.6,grow:22,life:.25,add:1,op:.8});
+ F.sky.material.color.setHex(L.c);glassCrack();noise(.4,.35,4500,'highpass');SFX.boom(0);G.shake=1+i*.2;F.fl=.55}
 function updateKF(dt){
  const F=FIN,f=F.f,O=F.O;F.T+=dt;
  if(f.dead){endFin();return}
  const next=()=>{F.ph++;F.T=0},out=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3),at=(x,y,z)=>new V3(O.x+x,O.y+y,O.z+z);
- F.fl=Math.max(0,F.fl-dt*3);flashEl().style.opacity=F.fl;f.invulnT=Math.max(f.invulnT,.8);f.yaw=0;
+ F.fl=Math.max(0,F.fl-dt*3);flashEl().style.opacity=F.fl;f.invulnT=Math.max(f.invulnT,.8);f.yaw=0;finPlace(f,O.x,O.y,O.z);
  for(const o of G.fighters)o.model.root.visible=!o.dead&&(o===f||F.held.some(h=>h.o===o));kjKeep(F);
  if(F.ph<3)F.held.forEach(({o},i)=>{if(!o.dead){o.yaw=Math.PI;finPlace(o,F.slots[i].x,F.slots[i].y,F.slots[i].z)}});
- if(F.ph===0){ // gồng, đọc câu thoại
-  finPlace(f,O.x,O.y,O.z);f.grabPose=F.T<1.4?'lean':'wind';
-  if(F.T<1.7){F.cam.copy(at(1.7,2.1,3.2-F.T*.5));F.look.copy(at(0,1.8,0))}else{F.cam.copy(at(10+F.T,6,-5));F.look.copy(at(0,1.5,11))}
-  speedLines(F.T>1.2?.35:0,true);kjTitle('UNLIMITED FLEX WORKS',F.T<2.4?(F.T-.2)/.3:0);kjSub((F.T-.3)/.25);
-  for(let i=0;i<2;i++)fx({pos:at(rand(-.8,.8),rand(0,1),rand(-.8,.8)),vel:new V3(0,rand(3,7),0),color:0xff8c1a,size:.14,life:.5,add:1});
-  if(F.T>3.4){SFX.dash();next()}
- }else if(F.ph===1){ // lao đấm xuyên 4 bức tường
-  const z=Math.min(23.5,F.T/1.5*23.5);finPlace(f,O.x,O.y+.2,O.z+z);f.grabPose='throw';
-  while(F.hitW<4&&z>=KF_WALL[F.hitW]-1.1){kfBreak(F,F.hitW);F.hitW++}
-  F.cam.copy(at(12,5,z-3));F.look.copy(at(0,1.5,z+3));speedLines(.75,false);kjTitle(F.hitW?F.hitW+' / 4':'',1);kjSub(1-F.T);
-  beam(f.center(),f.center().add(new V3(0,0,-4)),0xff8c1a,.25,.4);
-  if(F.T>1.65){F.fl=1;next()}
- }else if(F.ph===2){ // cú đấm cuối
-  finPlace(f,O.x,O.y,O.z+24.5);f.grabPose=F.T<.45?'wind':'throw';F.cam.copy(at(9,3.5,20));F.look.copy(at(0,1.5,29));speedLines(F.T<.45?.5:.9,F.T<.45);
-  if(F.T>.5){const p=at(0,1.5,27);kfBreakFx(p);F.vel=F.held.map(({o},i)=>new V3((F.slots[i].x-O.x)*rand(1,2.5),rand(8,20),rand(8,24)));F.fl=1;next()}
- }else{ // 50 bot văng đi
-  finPlace(f,O.x,O.y,O.z+24.5);f.grabPose='throw';
+ const aura=n=>{for(let i=0;i<n;i++)fx({pos:at(rand(-.9,.9),rand(0,1.4),rand(-.9,.9)),vel:new V3(0,rand(3,9),0),color:pick([0xff8c1a,0xff3b1a]),size:rand(.12,.24),life:.5,add:1})};
+ if(F.ph===0){ // kéo tay gồng
+  f.grabPose=F.T<.7?'lean':'wind';F.cam.copy(at(2.6-F.T*.4,2.2,3-F.T*.3));F.look.copy(at(0,1.7,0));
+  speedLines(F.T>.8?.4:0,true);kjTitle('UNLIMITED FLEX WORKS',(F.T-.15)/.3);aura(2);
+  if(F.T>1.8){SFX.dash();SFX.heavy(0);next()}
+ }else if(F.ph===1){ // một cú đấm vào không khí, sóng xung kích phá từng lớp
+  f.grabPose='throw';while(F.hitW<4&&F.T>=.3+F.hitW*.55){kfBreak(F,F.hitW);F.hitW++}
+  F.cam.copy(at(7.5+F.T,4.8,-8));F.look.copy(at(0,2.4,9));speedLines(F.T<.3?.8:.25,false);
+  if(F.hitW)kjTitle('LỚP '+F.hitW+': '+KF_LAYER[F.hitW-1].n,1);
+  beam(at(.4,1.5,1),at(0,1.8,F.hitW<4?KF_LAYER[F.hitW].z:19),0xffffff,.12,.15);
+  if(F.T>2.7){F.sky.material.color.setHex(0xff5030);kjVoice();next()}
+ }else if(F.ph===2){ // hét
+  f.grabPose=F.T<.25?'wind':'lean';F.cam.copy(at(1.5,2,3.4-out(F.T/2.8)*.9));F.look.copy(at(0,1.8,0));
+  speedLines(.65,true);kjSub(F.T/.2);aura(5);G.shake=Math.max(G.shake,.45);
+  F.next=(F.next||0)-dt;if(F.next<=0){F.next=.3;ring(f.pos,14,0xff8c1a,.45)}
+  if(F.T>3.2){kfBreakFx(at(0,1.5,22));glassCrack();F.vel=F.held.map(({o},i)=>new V3((F.slots[i].x-O.x)*rand(1,2.5),rand(8,20),rand(8,24)));F.fl=1;next()}
+ }else{ // 50 bot gần nhất văng đi rồi chết
+  f.grabPose='throw';
   F.held.forEach(({o},i)=>{if(o.dead)return;const v=F.vel[i];v.y-=22*dt;o.yaw+=dt*14;finPlace(o,o.pos.x+v.x*dt,Math.max(O.y,o.pos.y+v.y*dt),o.pos.z+v.z*dt)});
-  const k=out(F.T/1.2);F.cam.copy(at(14+8*k,5+9*k,14-6*k));F.look.copy(at(0,3,36));speedLines(0);kjTitle('50 HẠ GỤC!',(F.T-.3)/.2);
+  const k=out(F.T/1.2);F.cam.copy(at(14+8*k,5+9*k,6-6*k));F.look.copy(at(0,3,29));speedLines(0);kjTitle(F.held.length+' HẠ GỤC!',(F.T-.3)/.2);
   if(F.T>1.5&&!F.done){F.done=true;kjKill(F,'🧱')}
-  if(F.T>2.2){endFin();showCenter('🧱 UNLIMITED FLEX WORKS 🧱',1.6)}
+  if(F.T>2.2){endFin();showCenter('💥 UNLIMITED FLEX WORKS 💥',1.6)}
  }
 }
 function kfBreakFx(p){burst(p,90,0xffd166,26,.35,.8,4);burst(p,50,0xffffff,20,.3,.6,0);ring(p,22,0xff8c1a,.6);fx({pos:p,color:0xfff0c0,size:1,grow:40,life:.35,add:1});SFX.boom(0);SFX.die();G.shake=1.5}
