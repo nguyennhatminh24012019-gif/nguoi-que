@@ -29,6 +29,7 @@ Bot được chia đều mọi nhân vật: Wild Spoken, Godly Estravol, Eclipse
 - Bấm **Z**: **Thiên Phạt** — hoạt cảnh toàn màn hình: cận mặt bot gần tâm ngắm nhất, bạn hiện ra sau lưng nó, bot quay lại nhìn một lúc, bạn chém một nhát hất nó bay lên trời, bạn cầm kiếm chém liên hoàn rồi bot tan biến
 - Bấm **P**: **Địa Sát** — bạn dịch chuyển loạn xạ, chui xuống đất, trồi lên ngay dưới bot và chém bay đầu nó
 - Bấm **J**: **TON 618** — bot gần nhất bị thổi bay lên vũ trụ (toàn màn hình) rồi rơi vào hố đen TON 618
+- Bấm **B**: **Địa Chấn Huyết Quyền** — dẫm nứt đất hất 50 mảnh đất và bot gần nhất lên trời, dịch chuyển đánh liên hoàn, 10 nắm đấm đỏ khổng lồ kết liễu; xong hoạt cảnh thêm 5 bot nữa gục
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
 - Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
 
