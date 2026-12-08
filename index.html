@@ -1579,7 +1579,7 @@ function startGame(){
  player=new Fighter({name,color:CFG.color,weapon:CFG.weapon,powers:CFG.powers,isPlayer:true});player.maxHp=player.hp=PLAYER_HP;applyChar(player,CFG.char);
  G.fighters=[player];
  const names=[...BOTNAMES].sort(()=>Math.random()-.5);
- for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const ck=(NM||i%2===0)?pick(['wild','godly','eclipse']):null;const pw=ck?(ck==='eclipse'?ECL_MOVES:CHARS[ck].moves):PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
+ for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const BC=NM?['wild','godly','eclipse']:['wild','godly','eclipse',null];const ck=BC[i%BC.length]; /* chia đều mọi nhân vật; bot không bao giờ được The Eternal Lord */ const pw=ck?(ck==='eclipse'?ECL_MOVES:CHARS[ck].moves):PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
   const b=new Fighter({name:names[i%names.length],color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';b.maxHp=b.hp=1000;if(NM)b.ult=rand(0,60);G.fighters.push(b)}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
  camYaw=player.yaw;camPitch=.25;

@@ -19,7 +19,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
 | 👑 The Eternal Lord 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Black Hole (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Lethal Ground Chain (tóm 1 bot, lôi nó vào **bản đồ bí mật**, bạn tự lái bằng WASD (điện thoại: cần điều khiển) với tốc độ 1 và 147 số 0 km/h, tới cổng cuối đường mới hạ nó rồi quay về) |
 
-Một nửa số bot cũng dùng bộ chiêu của Wild Spoken, Godly Estravol hoặc Eclipse.
+Bot được chia đều mọi nhân vật: Wild Spoken, Godly Estravol, Eclipse và Tự Do (độ khó cao nhất thì không có Tự Do). Bot **không bao giờ** được The Eternal Lord, kể cả khi đã hạ gục 2 lần.
 
 ## Trong trận
 - Hạ gục ai thì máu bắn tung toé và để lại vũng máu trên sân
