@@ -16,7 +16,7 @@ Game đối kháng người que **3D** chạy ngay trên trình duyệt: không 
 | 🎨 Tự Do | dùng 4 sức mạnh tự chọn | — |
 | 🟢 Wild Spoken | siêu năng lực, điều khiển đá | Ném Đá · Bóp Nát · Bão Tâm Linh · Mưa Thiên Thạch |
 | 🌑 Eclipse Animations | ninja bóng tối | Bóng Ma Sau Lưng · Phi Tiêu Nổ · Trảm Ảnh · Nhật Thực |
-| 💢 KJ 🔒 | võ sĩ hoạt cảnh, **mở khoá sau 100 lần hạ gục**, thức tỉnh (G) có hoạt cảnh va chạm 10 km rồi hồi sinh bản đồ | Thường: Ravage · Swift Sweep · Collateral Ruin · Spiraling Storm. Thức tỉnh: Stoic Bomb (nổ lớn, hạ ngay bot ở gần) · Unlimited Flex Works (đấm vỡ 4 lớp vật lý, hét, hạ 50 bot gần nhất) · Five Seasons (vỡ kính, nổ diện rộng) · 20-20-20 Dropkick (đá kết liễu 1 mục tiêu) |
+| 💢 KJ 🔒 | võ sĩ hoạt cảnh, **mở khoá sau 100 lần hạ gục**, thức tỉnh (G) có hoạt cảnh va chạm 10 km rồi hồi sinh bản đồ | Thường: Ravage · Swift Sweep · Collateral Ruin · Spiraling Storm. Thức tỉnh: Stoic Bomb (nổ lớn, hạ ngay bot ở gần) · Unlimited Flex Works (thoại, 200 đấm, ống xoáy đỏ, 10.000 đấm, vỡ 4 lớp, hạ 100 bot; chọn được file nhạc riêng ở sảnh) · Five Seasons (vỡ kính, nổ diện rộng) · 20-20-20 Dropkick (đá kết liễu 1 mục tiêu) |
 | 👑 The Eternal Lord 🔒 | chiêu cuối huỷ diệt, **mở khoá sau 2 lần hạ gục** | Bom Thiên Thạch (10 bom nguyên tử trong 10 giây) · Black Hole (chữ trên trời rồi hố đen to hơn map) · Fling (bay lên rồi clutch rơi snipe 1 bot) · Lethal Ground Chain (tóm 1 bot, lôi nó vào **bản đồ bí mật**, bạn tự lái bằng WASD (điện thoại: cần điều khiển) với tốc độ 1 và 147 số 0 km/h, tới cổng cuối đường mới hạ nó rồi quay về) |
 
 Mỗi trận có **100 bot**, nhà cửa mọc khắp bản đồ. Bot được chia đều Wild Spoken, Eclipse và Tự Do (độ khó cao nhất thì không có Tự Do). Bot **không bao giờ** được KJ hay The Eternal Lord.
