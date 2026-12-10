@@ -293,6 +293,7 @@ function cellSolids(x,z){
  if(gridDirty){gridDirty=false;GRID=new Map();for(const s of SOLIDS)for(let i=Math.floor((s.x1-GPAD)/CELL);i<=Math.floor((s.x2+GPAD)/CELL);i++)for(let j=Math.floor((s.z1-GPAD)/CELL);j<=Math.floor((s.z2+GPAD)/CELL);j++){const k=i*100003+j;let l=GRID.get(k);if(!l)GRID.set(k,l=[]);l.push(s)}}
  return GRID.get(Math.floor(x/CELL)*100003+Math.floor(z/CELL))||[]}
 // nhà rỗng: 4 bức tường chừa cửa, trần, sàn gỗ, giường, bàn, tủ. face=±1 là hướng cửa theo trục z
+const SPAWN=[];let spawnK=0;
 const HT=.3,DW=2,DH=2.5,CORE_HOUSES=[],CHUNK_HOUSES=[];
 function houseParts(x,z,w,dp,h,face){
  const P=(lx,y,lz,sx,sy,sz,c)=>({x:x+lx,y,z:z+face*lz,sx,sy,sz,c}),fw=(w-DW)/2;
@@ -301,15 +302,17 @@ function houseParts(x,z,w,dp,h,face){
   ceil:P(0,h+.08,0,w,.16,dp),
   furni:[P(-w/2+HT+.65,.28,-dp/2+HT+1.05,1.2,.56,2,0x8a5a36),P(w/2-HT-.55,.5,-dp/2+HT+.55,1,1,.9,0x9c6a3b),P(w/2-HT-.3,1.1,.2,.6,2.2,1.2,0x6b4226)],
   decor:[P(0,.03,0,w-.1,.06,dp-.1,0xb58a5c),P(-w/2+HT+.65,.6,-dp/2+HT+1.25,1.22,.1,1.5,0xc4574a),P(-w/2+HT+.65,.64,-dp/2+HT+.35,.8,.14,.4,0xf5f5f5),P(0,.07,.2,1.8,.02,1.4,0x34628f)],
-  door:P(-DW/2,DH/2,dp/2+DW*.4,.1,DH,DW*.8,0x6b4226),
+  door:P(0,DH/2,dp/2-HT/2,DW,DH,.14,0x6b4226),
   windows:[-1,1].flatMap(a=>[-1,1].map(b=>P(a*(DW/2+fw/2),h*.6,b*(dp/2-HT/2),Math.min(.95,fw*.7),.95,HT+.08,0x8fd3ff)))}}
 const boxSolid=(p,flags)=>Object.assign({x1:p.x-p.sx/2,x2:p.x+p.sx/2,z1:p.z-p.sz/2,z2:p.z+p.sz/2,y1:p.y-p.sy/2,y2:p.y+p.sy/2},flags);
+// cửa đóng chặn đạn và đòn (ghost: người vẫn đi qua được vì cửa tự mở)
+const doorSolid=q=>boxSolid(q,{cover:true,ghost:true});
 const inRect=(H,x,z,m=0)=>Math.abs(x-H.x)<H.w/2+m&&Math.abs(z-H.z)<H.dp/2+m;
 function houseAt(p){for(const l of[CORE_HOUSES,CHUNK_HOUSES])for(const H of l)if(inRect(H,p.x,p.z,-.1)&&p.y<H.h-.3&&(!H.m||H.m.parent))return H;return null}
 // có tường / trần nhà nào chắn giữa hai điểm không
 function wallBetween(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/4)),seen=new Set();
  const slab=(o,d,lo,hi,r)=>{if(Math.abs(d)<1e-6)return o>lo&&o<hi;let t1=(lo-o)/d,t2=(hi-o)/d;if(t1>t2){const q=t1;t1=t2;t2=q}r[0]=Math.max(r[0],t1);r[1]=Math.min(r[1],t2);return r[0]<=r[1]};
- for(let i=0;i<=n;i++)for(const s of cellSolids(a.x+dx*i/n,a.z+dz*i/n)){if(!s.cover||seen.has(s))continue;seen.add(s);const r=[0,1];
+ for(let i=0;i<=n;i++)for(const s of cellSolids(a.x+dx*i/n,a.z+dz*i/n)){if(!s.cover||s.off||seen.has(s))continue;seen.add(s);const r=[0,1];
   if(slab(a.x,dx,s.x1,s.x2,r)&&slab(a.y,dy,s.y1,s.y2,r)&&slab(a.z,dz,s.z1,s.z2,r))return true}
  return false}
 // ---- vân bề mặt vẽ bằng canvas
@@ -392,7 +395,7 @@ function chunkData(cx,cz){const key=cx+','+cz;let d=CACHE.get(key);if(d)return d
   const w=4.5+r()*3,dp=4.5+r()*3,h=3.2+r()*2,x=(cx+.12+r()*.76)*CS,z=(cz+.12+r()*.76)*CS;if(inCore(x,z)||taken(x,z,Math.max(w,dp)))continue;made++;
   const wall=pick([0xf4e3c1,0xe8b4a0,0xcfe3f2,0xd9ead3,0xfff2b2,0xe6d0f0]),roof=pick([0xb5452f,0x7a3b22,0x34628f,0x3f7d4e,0x8d2f4d]),rh=1.8+r()*1.2,face=r()<.5?1:-1;
   d.roofs.push({x,y:h+.16+rh/2,z,sx:w,sy:rh,sz:dp,c:roof});
-  const H=houseParts(x,z,w,dp,h,face);d.houses.push({x,z,w,dp,h,face});
+  const H=houseParts(x,z,w,dp,h,face),ds=doorSolid(H.door);d.houses.push({x,z,w,dp,h,face,ds,open:0});d.solids.push(ds);
   for(const q of H.walls){d.walls.push(Object.assign(q,{c:wall}));d.solids.push(boxSolid(q,{cover:true}))}
   d.solids.push(boxSolid(H.ceil,{cover:true,ceil:true}));for(const q of H.furni){d.furni.push(q);d.solids.push(boxSolid(q))}
   d.furni.push(...H.decor);d.doors.push(H.door);d.windows.push(...H.windows)}
@@ -425,29 +428,48 @@ function updateWorld(pos){
  const all={trunks:[],leaves:[],rocks:[],blades:[],flowers:[],walls:[],roofs:[],doors:[],windows:[],furni:[]};CHUNK_HOUSES.length=0;
  for(const so of CHUNK_SOLIDS){const i=SOLIDS.indexOf(so);if(i>=0)SOLIDS.splice(i,1)}CHUNK_SOLIDS.length=0;
  for(let i=-CR;i<=CR;i++)for(let j=-CR;j<=CR;j++){const d=chunkData(cx+i,cz+j),near=Math.abs(i)<=2&&Math.abs(j)<=2;
-  all.trunks.push(...d.trunks);all.leaves.push(...d.leaves);all.rocks.push(...d.rocks);for(const k of['walls','roofs','doors','windows','furni'])all[k].push(...d[k]);CHUNK_HOUSES.push(...d.houses);if(near){all.blades.push(...d.blades);all.flowers.push(...d.flowers)}
+  all.trunks.push(...d.trunks);all.leaves.push(...d.leaves);all.rocks.push(...d.rocks);for(const k of['walls','roofs','doors','windows','furni'])all[k].push(...d[k]);for(const H of d.houses)H.drawn=0;CHUNK_HOUSES.push(...d.houses);if(near){all.blades.push(...d.blades);all.flowers.push(...d.flowers)}
   CHUNK_SOLIDS.push(...d.solids)}
  SOLIDS.push(...CHUNK_SOLIDS);gridDirty=true;CHUNK.all=all;for(const k in all)fillInstances(CHUNK[k],all[k]);if(SCN_K<1)setScenery(SCN_K)}
 // k=0: cảnh vật bị san phẳng, k=1: mọc lại đầy đủ
 let SCN_K=1;
 function setScenery(k){SCN_K=k;if(!CHUNK||!CHUNK.all)return;
  for(const n of['trunks','leaves','rocks','walls','roofs','doors','windows','furni'])fillInstances(CHUNK[n],k<=0?[]:CHUNK.all[n].map(p=>Object.assign({},p,{y:p.y*k,sy:p.sy*k})))}
+// đi xa quá thì cả khu spawn lún xuống đất và biến mất, quay lại gần thì mọc lên
+const SPAWN_FAR=75,SPAWN_NEAR=66;let spawnGone=false;
+function updateSpawnArea(pos,dt){
+ const d=Math.hypot(pos.x,pos.z);if(d>SPAWN_FAR)spawnGone=true;else if(d<SPAWN_NEAR)spawnGone=false;
+ const k=spawnGone?Math.min(1,spawnK+dt/1.2):Math.max(0,spawnK-dt/1.2);if(k===spawnK)return;spawnK=k;
+ for(const m of SPAWN){if(m.userData.y0==null)m.userData.y0=m.position.y;m.position.y=m.userData.y0-k*k*16;m.visible=k<1;if(m.userData.solid)m.userData.solid.off=k>.35}}
+// cửa tự mở khi có người tới gần, đi qua rồi thì đóng lại
+const doorObj=new THREE.Object3D();
+function updateDoors(dt){
+ const near=H=>{const z=H.z+H.face*(H.dp/2-HT/2);return G.fighters.some(f=>!f.dead&&Math.abs(f.pos.x-H.x)<1.4&&Math.abs(f.pos.z-z)<1.8&&f.pos.y<DH)};
+ const place=(o,H)=>{const a=H.open*Math.PI/2; // bản lề ở mép trái, mở ra phía ngoài
+  o.position.set(H.x-DW/2+Math.cos(a)*DW/2,DH/2,H.z+H.face*(H.dp/2-HT/2+Math.sin(a)*DW/2));o.rotation.set(0,-H.face*a,0)};
+ let moved=false;
+ for(const list of[CORE_HOUSES,CHUNK_HOUSES])for(let i=0;i<list.length;i++){const H=list[i],want=near(H)?1:0;
+  if(H.open!==want){if(want&&!H.open&&player)tone(180,.18,'triangle',.07*vol(Math.hypot(player.pos.x-H.x,player.pos.z-H.z)),1.6);H.open=want?Math.min(1,H.open+dt*5):Math.max(0,H.open-dt*3)}
+  H.ds.off=H.open>.3||!!(H.m&&!H.m.parent);
+  if(H.door){if(H.drawn!==H.open){H.drawn=H.open;place(doorObj,H);H.door.position.copy(doorObj.position).sub(H.m.position);H.door.rotation.copy(doorObj.rotation)}}
+  else if(CHUNK&&SCN_K>=1&&H.drawn!==H.open&&i<CHUNK.doors.count){H.drawn=H.open;place(doorObj,H);doorObj.scale.set(DW,DH,.14);doorObj.updateMatrix();CHUNK.doors.setMatrixAt(i,doorObj.matrix);moved=true}}
+ if(moved)CHUNK.doors.instanceMatrix.needsUpdate=true}
 function buildWorld(){
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(560,560),new THREE.MeshStandardMaterial({map:TEX.grass,roughness:1}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);STATIC.push(ground);groundMesh=ground;
  // đường lát đá từ đài trung tâm ra bốn phía
- for(const[w,d,x,z]of[[5,46,0,37],[5,46,0,-37],[46,5,37,0],[46,5,-37,0]]){const t=TEX.slab.clone();t.repeat.set(w/4,d/4);const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:1}));p.rotation.x=-Math.PI/2;p.position.set(x,.015,z);p.receiveShadow=true;scene.add(p)}
+ for(const[w,d,x,z]of[[5,46,0,37],[5,46,0,-37],[46,5,37,0],[46,5,-37,0]]){const t=TEX.slab.clone();t.repeat.set(w/4,d/4);const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:1}));p.rotation.x=-Math.PI/2;p.position.set(x,.015,z);p.receiveShadow=true;scene.add(p);SPAWN.push(p)}
  // đài trung tâm + bậc thang
  addBox(0,0,16,16,3,0xe8dcc4,0,{tex:'slab'});addBox(0,0,6,6,.4,0xc4574a,3,{tex:'slab'});
  for(let s=0;s<4;s++)for(let i=0;i<6;i++){const h=(i+1)*.5,off=8+(5-i)+.5;const b=s===0?[0,off,5,1]:s===1?[0,-off,5,1]:s===2?[off,0,1,5]:[-off,0,1,5];addBox(b[0],b[1],b[2],b[3],h,0xd9c8a9,0,{tex:'slab'})}
- CORE_N=STATIC.length; // từ đây trở đi là vật thể phá huỷ được
+ CORE_N=STATIC.length;SPAWN.push(...STATIC.slice(1)); // từ đây trở đi là vật thể phá huỷ được
  // cột đá treo cờ màu
  const pc=[0xe63946,0x3a86ff,0x06d6a0,0x8338ec,0xff006e,0x118ab2];
- for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.3,m=addBox(Math.cos(a)*33,Math.sin(a)*33,2.6,2.6,8,0xcfc8bc,0,{tex:'brick'});
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.3,m=addBox(Math.cos(a)*33,Math.sin(a)*33,2.6,2.6,8,0xcfc8bc,0,{tex:'brick'});SPAWN.push(m);
   trim(m,3.2,.6,3.2,0,4.25,0,0xb8ad9a,'slab');trim(m,3.2,.7,3.2,0,-3.65,0,0xb8ad9a,'slab');for(const s of[-1,1]){trim(m,1.3,3.6,.08,0,1.4,s*1.34,pc[i]);trim(m,.08,3.6,1.3,s*1.34,1.4,0,pc[i])}}
  // bệ nhảy
- for(const[x,z]of[[22,0],[-22,0],[0,22],[0,-22]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.8,.3,24),new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x0088aa,emissiveIntensity:.8}));m.position.set(x,.15,z);m.receiveShadow=true;scene.add(m);PADS.push({x,z,m});
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.95,.22,8,28),new THREE.MeshStandardMaterial({color:0x55585e,metalness:.6,roughness:.4}));rim.rotation.x=-Math.PI/2;rim.position.set(x,.15,z);scene.add(rim)}
+ for(const[x,z]of[[22,0],[-22,0],[0,22],[0,-22]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.8,.3,24),new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x0088aa,emissiveIntensity:.8}));m.position.set(x,.15,z);m.receiveShadow=true;scene.add(m);PADS.push({x,z,m});SPAWN.push(m);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.95,.22,8,28),new THREE.MeshStandardMaterial({color:0x55585e,metalness:.6,roughness:.4}));rim.rotation.x=-Math.PI/2;rim.position.set(x,.15,z);scene.add(rim);SPAWN.push(rim)}
  // thùng gỗ
  const r=srand(1234);let n=0,tries=0;const cc=[0xffffff,0xe8d2b0,0xc9a27a,0xf2e3c6,0xd8b48c];
  while(n<18&&tries++<400){const x=(r()*2-1)*52,z=(r()*2-1)*52,w=2+r()*3,d=2+r()*3,h=1+r()*2.4;
@@ -465,18 +487,21 @@ function buildWorld(){
    const parts=H.walls.map(q=>piece(q,col,{cover:true},'brick')),top=piece(H.ceil,col,{cover:true,ceil:true}),roof=new THREE.Mesh(new THREE.ConeGeometry(.8,1,4).rotateY(Math.PI/4),new THREE.MeshStandardMaterial({color:rc[made%rc.length],roughness:.9,flatShading:true}));
    roof.scale.set(w,2.2,d);roof.position.y=1.18;roof.castShadow=true;top.add(roof);
    for(const q of H.furni)piece(q,q.c,{});
-   for(const q of[...H.decor,H.door,...H.windows]){const o=parts[0].position;trim(parts[0],q.sx,q.sy,q.sz,q.x-o.x,q.y-o.y,q.z-o.z,q.c)}
-   CORE_HOUSES.push({x,z,w,dp:d,h,face,m:parts[0]});made++}}
+   const o=parts[0].position,add=q=>trim(parts[0],q.sx,q.sy,q.sz,q.x-o.x,q.y-o.y,q.z-o.z,q.c);
+   for(const q of[...H.decor,...H.windows])add(q);
+   const door=add(H.door),ds=doorSolid(H.door);SOLIDS.push(ds);gridDirty=true;
+   trim(door,.14,.14,.24,DW*.34,-.1,0,0xffd166); // tay nắm cửa
+   CORE_HOUSES.push({x,z,w,dp:d,h,face,m:parts[0],door,ds,open:0});made++}}
  // 2 tháp cao có bậc
- for(const sx of[-1,1]){const tx=sx*44,tz=-sx*44,m=addBox(tx,tz,8,8,6,0xb9b3ad,0,{tex:'brick'});for(const a of[-1,1])for(const b of[-1,1])trim(m,1.3,1.1,1.3,a*3.35,3.55,b*3.35,0xa39d96,'brick');
-  for(let i=0;i<12;i++)addBox(tx-sx*(4.5+i*.0),tz+sx*(3.5-i*.65),1.2,.7,(i+1)*.5,0xc7b299,0,{tex:'slab'})}
+ for(const sx of[-1,1]){const tx=sx*44,tz=-sx*44,m=addBox(tx,tz,8,8,6,0xb9b3ad,0,{tex:'brick'});SPAWN.push(m);for(const a of[-1,1])for(const b of[-1,1])trim(m,1.3,1.1,1.3,a*3.35,3.55,b*3.35,0xa39d96,'brick');
+  for(let i=0;i<12;i++)SPAWN.push(addBox(tx-sx*(4.5+i*.0),tz+sx*(3.5-i*.65),1.2,.7,(i+1)*.5,0xc7b299,0,{tex:'slab'}))}
  DESTR=STATIC.slice(CORE_N);
  buildSky();buildScenery();
 }
 buildWorld();updateWorld(new THREE.Vector3());
-function groundAt(x,z,feet,r=.3){let h=0;for(const s of cellSolids(x,z)){if(x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r&&s.y2<=feet+.6&&s.y2>h)h=s.y2}return h}
-function blockedAt(x,z,feet,r=.45){for(const s of cellSolids(x,z)){if(!s.ceil&&s.y2>feet+.6&&s.y1<feet+1.9&&x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r)return true}return false}
-function insideSolid(p){if(p.y<0)return true;for(const s of cellSolids(p.x,p.z))if(p.x>s.x1&&p.x<s.x2&&p.z>s.z1&&p.z<s.z2&&p.y>s.y1&&p.y<s.y2)return true;return false}
+function groundAt(x,z,feet,r=.3){let h=0;for(const s of cellSolids(x,z)){if(s.off||s.ghost)continue;if(x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r&&s.y2<=feet+.6&&s.y2>h)h=s.y2}return h}
+function blockedAt(x,z,feet,r=.45){for(const s of cellSolids(x,z)){if(!s.ceil&&!s.ghost&&!s.off&&s.y2>feet+.6&&s.y1<feet+1.9&&x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r)return true}return false}
+function insideSolid(p){if(p.y<0)return true;for(const s of cellSolids(p.x,p.z))if(!s.off&&p.x>s.x1&&p.x<s.x2&&p.z>s.z1&&p.z<s.z2&&p.y>s.y1&&p.y<s.y2)return true;return false}
 
 // =================================================================== NGƯỜI QUE 3D
 function cap(len,r,mat,up){const g=new THREE.CapsuleGeometry(r,len,4,8);g.translate(0,up?len/2:-len/2,0);const m=new THREE.Mesh(g,mat);m.castShadow=true;return m}
@@ -1925,7 +1950,7 @@ function physics(f,dt){
  if(f.pos.y<=gh&&f.vel.y<=0){f.pos.y=gh;if(!was){if(f.vel.y<-14)burst(f.pos.clone().add(new V3(0,.1,0)),6,0xcccccc,3,.25,.4,0,0);onLand(f)}f.vel.y=0;f.onGround=true}
  else if(was&&f.vel.y<=0&&f.pos.y-gh<.4){f.pos.y=gh;f.vel.y=0;f.onGround=true}
  else f.onGround=false;
- if(f.onGround)for(const p of PADS)if(Math.hypot(f.pos.x-p.x,f.pos.z-p.z)<1.7&&f.pos.y<.5){f.vel.y=24;f.onGround=false;tone(500,.25,'sine',.06*vol(dist(f)),2.5);ring(new V3(p.x,0,p.z),2.5,0x00e5ff,.3)}
+ if(f.onGround&&!spawnK)for(const p of PADS)if(Math.hypot(f.pos.x-p.x,f.pos.z-p.z)<1.7&&f.pos.y<.5){f.vel.y=24;f.onGround=false;tone(500,.25,'sine',.06*vol(dist(f)),2.5);ring(new V3(p.x,0,p.z),2.5,0x00e5ff,.3)}
 }
 function onLand(f){
  if(f.slamming){f.slamming=false;f.state='cast';f.stateT=.3;
@@ -2031,7 +2056,7 @@ function lockPtr(){try{const p=renderer.domElement.requestPointerLock();if(p&&p.
 const ray=new THREE.Raycaster();
 function updateAim(){
  ray.setFromCamera(new THREE.Vector2(0,0),camera);ray.far=120;
- const objs=STATIC.concat(G.fighters.filter(f=>f!==player&&!f.dead).map(f=>f.model.hit));
+ const objs=STATIC.filter(o=>o.visible).concat(G.fighters.filter(f=>f!==player&&!f.dead).map(f=>f.model.hit));
  const hits=ray.intersectObjects(objs,false);
  const h=hits.find(h=>h.distance>camDist+.5);
  player.aimPoint.copy(h?h.point:ray.ray.at(100,new V3()));
@@ -2197,7 +2222,7 @@ function loop(){
   const pw=innerWidth>=700?$('#panel').offsetWidth:0;
   camera.setViewOffset(innerWidth,innerHeight,-pw/2,0,innerWidth,innerHeight);
   camera.position.set(Math.sin(G.time*.15)*1.5,5.1,innerWidth<700?9:7.2);camera.lookAt(0,4.4,0);
-  updateFx(dt);renderer.render(scene,camera);return;
+  updateSpawnArea(preview?preview.pos:new V3(),dt);updateFx(dt);renderer.render(scene,camera);return;
  }
  if(G.state==='play')playStep(dt);
  renderScene();
@@ -2208,14 +2233,14 @@ function playStep(dt){
   const pin=playerInput();
   updateCamera(dt);updateAim();
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
-  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateFx(dt);
+  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
   G.shake=Math.max(0,G.shake-dt*1.8);
   updateCamera(0);updateHud(dt);
   if(press('Escape')&&isTouch)setPause(true);
   for(const k in once)if(!k.startsWith('T'))once[k]=false;
 }
-window.__dbg={get FIN(){return FIN},G,look(y,p){camYaw=y;camPitch=p},houses:CORE_HOUSES,houseAt,wallBetween,damage,awaken,openChar,closeChar,applyChar,CHARS,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderScene()}};
+window.__dbg={get FIN(){return FIN},G,SPAWN,get chunkHouses(){return CHUNK_HOUSES},look(y,p){camYaw=y;camPitch=p},houses:CORE_HOUSES,houseAt,wallBetween,damage,awaken,openChar,closeChar,applyChar,CHARS,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderScene()}};
 loop();
 </script>
 </body>

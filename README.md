@@ -56,4 +56,4 @@ Trên điện thoại (nên xoay ngang): cần điều khiển bên trái để 
 ## Chạy
 Mở `index.html` qua một web server bất kỳ hoặc qua GitHub Pages. Game dùng Three.js tải từ CDN nên cần có mạng.
 
-**Nhà trú ẩn:** nhà nào cũng có cửa để vào. Tường và trần che được đòn, đạn, bom nổ. Bot bị thương sẽ chạy vào nhà nghỉ và hồi máu.
+**Nhà trú ẩn:** cửa nhà đóng, đi tới thì tự mở. Đi xa khỏi trung tâm thì khu spawn biến mất. Tường và trần che được đòn, đạn, bom nổ. Bot bị thương sẽ chạy vào nhà nghỉ và hồi máu.
