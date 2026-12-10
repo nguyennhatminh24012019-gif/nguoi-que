@@ -287,6 +287,31 @@ sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-75,righ
 
 // =================================================================== THẾ GIỚI
 const A=60,SOLIDS=[],STATIC=[],PADS=[];let CORE_N=0,DESTR=[];
+// lưới ô vuông để tra va chạm nhanh (mỗi căn nhà giờ gồm nhiều khối)
+const CELL=8,GPAD=2.5;let GRID=new Map(),gridDirty=true;
+function cellSolids(x,z){
+ if(gridDirty){gridDirty=false;GRID=new Map();for(const s of SOLIDS)for(let i=Math.floor((s.x1-GPAD)/CELL);i<=Math.floor((s.x2+GPAD)/CELL);i++)for(let j=Math.floor((s.z1-GPAD)/CELL);j<=Math.floor((s.z2+GPAD)/CELL);j++){const k=i*100003+j;let l=GRID.get(k);if(!l)GRID.set(k,l=[]);l.push(s)}}
+ return GRID.get(Math.floor(x/CELL)*100003+Math.floor(z/CELL))||[]}
+// nhà rỗng: 4 bức tường chừa cửa, trần, sàn gỗ, giường, bàn, tủ. face=±1 là hướng cửa theo trục z
+const HT=.3,DW=2,DH=2.5,CORE_HOUSES=[],CHUNK_HOUSES=[];
+function houseParts(x,z,w,dp,h,face){
+ const P=(lx,y,lz,sx,sy,sz,c)=>({x:x+lx,y,z:z+face*lz,sx,sy,sz,c}),fw=(w-DW)/2;
+ return{
+  walls:[P(0,h/2,-dp/2+HT/2,w,h,HT),P(-w/2+HT/2,h/2,0,HT,h,dp-HT*2),P(w/2-HT/2,h/2,0,HT,h,dp-HT*2),P(-DW/2-fw/2,h/2,dp/2-HT/2,fw,h,HT),P(DW/2+fw/2,h/2,dp/2-HT/2,fw,h,HT),P(0,(DH+h)/2,dp/2-HT/2,DW,h-DH,HT)],
+  ceil:P(0,h+.08,0,w,.16,dp),
+  furni:[P(-w/2+HT+.65,.28,-dp/2+HT+1.05,1.2,.56,2,0x8a5a36),P(w/2-HT-.55,.5,-dp/2+HT+.55,1,1,.9,0x9c6a3b),P(w/2-HT-.3,1.1,.2,.6,2.2,1.2,0x6b4226)],
+  decor:[P(0,.03,0,w-.1,.06,dp-.1,0xb58a5c),P(-w/2+HT+.65,.6,-dp/2+HT+1.25,1.22,.1,1.5,0xc4574a),P(-w/2+HT+.65,.64,-dp/2+HT+.35,.8,.14,.4,0xf5f5f5),P(0,.07,.2,1.8,.02,1.4,0x34628f)],
+  door:P(-DW/2,DH/2,dp/2+DW*.4,.1,DH,DW*.8,0x6b4226),
+  windows:[-1,1].flatMap(a=>[-1,1].map(b=>P(a*(DW/2+fw/2),h*.6,b*(dp/2-HT/2),Math.min(.95,fw*.7),.95,HT+.08,0x8fd3ff)))}}
+const boxSolid=(p,flags)=>Object.assign({x1:p.x-p.sx/2,x2:p.x+p.sx/2,z1:p.z-p.sz/2,z2:p.z+p.sz/2,y1:p.y-p.sy/2,y2:p.y+p.sy/2},flags);
+const inRect=(H,x,z,m=0)=>Math.abs(x-H.x)<H.w/2+m&&Math.abs(z-H.z)<H.dp/2+m;
+function houseAt(p){for(const l of[CORE_HOUSES,CHUNK_HOUSES])for(const H of l)if(inRect(H,p.x,p.z,-.1)&&p.y<H.h-.3&&(!H.m||H.m.parent))return H;return null}
+// có tường / trần nhà nào chắn giữa hai điểm không
+function wallBetween(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/4)),seen=new Set();
+ const slab=(o,d,lo,hi,r)=>{if(Math.abs(d)<1e-6)return o>lo&&o<hi;let t1=(lo-o)/d,t2=(hi-o)/d;if(t1>t2){const q=t1;t1=t2;t2=q}r[0]=Math.max(r[0],t1);r[1]=Math.min(r[1],t2);return r[0]<=r[1]};
+ for(let i=0;i<=n;i++)for(const s of cellSolids(a.x+dx*i/n,a.z+dz*i/n)){if(!s.cover||seen.has(s))continue;seen.add(s);const r=[0,1];
+  if(slab(a.x,dx,s.x1,s.x2,r)&&slab(a.y,dy,s.y1,s.y2,r)&&slab(a.z,dz,s.z1,s.z2,r))return true}
+ return false}
 // ---- vân bề mặt vẽ bằng canvas
 function mkTex(size,draw,rep=1,seed=7){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size,srand(seed));
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -314,7 +339,7 @@ function addBox(x,z,w,d,h,color,y0=0,opts={}){
  const geo=new THREE.BoxGeometry(w,h,d);if(opts.tex&&opts.tex!=='crate')tileUV(geo,w,h,d,3);
  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,map:opts.tex?TEX[opts.tex]:null,roughness:.9}));
  m.position.set(x,y0+h/2,z);m.castShadow=!opts.noShadow;m.receiveShadow=true;scene.add(m);STATIC.push(m);
- const s={x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2,y1:y0,y2:y0+h};SOLIDS.push(s);m.userData.solid=s;return m;
+ const s={x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2,y1:y0,y2:y0+h};SOLIDS.push(s);gridDirty=true;m.userData.solid=s;return m;
 }
 // miếng trang trí gắn vào khối (đi theo khối khi sập / mọc lại)
 function trim(m,w,h,d,x,y,z,color,tex){const geo=new THREE.BoxGeometry(w,h,d);if(tex)tileUV(geo,w,h,d,3);const c=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,map:tex?TEX[tex]:null,roughness:.9}));c.position.set(x,y,z);c.castShadow=true;c.receiveShadow=true;m.add(c);return c}
@@ -338,7 +363,7 @@ function buildScenery(){
  const r=srand(4321),pick=a=>a[Math.floor(r()*a.length)],mat=(o={})=>new THREE.MeshStandardMaterial(Object.assign({roughness:.95,flatShading:true},o));
  // bụi cỏ trong sân
  const blades=[],flowers=[],N=isTouch?900:2600;let tries=0;
- while(blades.length<N&&tries++<N*4){const x=(r()*2-1)*(A-.5),z=(r()*2-1)*(A-.5);if(Math.abs(x)<3||Math.abs(z)<3)continue;if(SOLIDS.some(s=>x>s.x1-.3&&x<s.x2+.3&&z>s.z1-.3&&z<s.z2+.3))continue;
+ while(blades.length<N&&tries++<N*4){const x=(r()*2-1)*(A-.5),z=(r()*2-1)*(A-.5);if(Math.abs(x)<3||Math.abs(z)<3||CORE_HOUSES.some(H=>inRect(H,x,z,.3)))continue;if(SOLIDS.some(s=>x>s.x1-.3&&x<s.x2+.3&&z>s.z1-.3&&z<s.z2+.3))continue;
   for(let k=0;k<3&&blades.length<N;k++){const h=.18+r()*.28;blades.push({x:x+r()*.4-.2,y:h/2,z:z+r()*.4-.2,sx:.07,sy:h,sz:.07,rx:r()*.5-.25,rz:r()*.5-.25,ry:r()*6,c:pick([0x6fa844,0x5a9138,0x86bb55])})}
   if(r()<.08)flowers.push({x:x+.3,y:.16,z,sx:.09,sy:.07,sz:.09,c:pick([0xffffff,0xffd93d,0xff8fab,0xb388ff])})}
  scatter(new THREE.ConeGeometry(1,1,3),mat(),blades);scatter(new THREE.SphereGeometry(1,6,4),mat(),flowers);
@@ -361,15 +386,16 @@ const CS=40,CR=isTouch?3:4,CORE=A+6,CACHE=new Map(),CHUNK_SOLIDS=[];
 function chunkData(cx,cz){const key=cx+','+cz;let d=CACHE.get(key);if(d)return d;
  const r=srand((((cx*73856093)^(cz*19349663))>>>0)%2147483000+1);for(let i=0;i<4;i++)r();
  const pick=a=>a[Math.floor(r()*a.length)],inCore=(x,z)=>Math.abs(x)<CORE&&Math.abs(z)<CORE;
- d={trunks:[],leaves:[],rocks:[],blades:[],flowers:[],walls:[],roofs:[],doors:[],windows:[],solids:[]};
- const taken=(x,z,m)=>d.solids.some(s=>x>s.x1-m&&x<s.x2+m&&z>s.z1-m&&z<s.z2+m);
+ d={trunks:[],leaves:[],rocks:[],blades:[],flowers:[],walls:[],roofs:[],doors:[],windows:[],furni:[],solids:[],houses:[]};
+ const taken=(x,z,m)=>d.houses.some(H=>inRect(H,x,z,m))||d.solids.some(s=>x>s.x1-m&&x<s.x2+m&&z>s.z1-m&&z<s.z2+m);
  for(let i=0,made=0,want=2+Math.floor(r()*2);i<12&&made<want;i++){ // 2-3 căn nhà mỗi ô
   const w=4.5+r()*3,dp=4.5+r()*3,h=3.2+r()*2,x=(cx+.12+r()*.76)*CS,z=(cz+.12+r()*.76)*CS;if(inCore(x,z)||taken(x,z,Math.max(w,dp)))continue;made++;
   const wall=pick([0xf4e3c1,0xe8b4a0,0xcfe3f2,0xd9ead3,0xfff2b2,0xe6d0f0]),roof=pick([0xb5452f,0x7a3b22,0x34628f,0x3f7d4e,0x8d2f4d]),rh=1.8+r()*1.2,face=r()<.5?1:-1;
-  d.walls.push({x,y:h/2,z,sx:w,sy:h,sz:dp,c:wall});d.roofs.push({x,y:h+rh/2,z,sx:w,sy:rh,sz:dp,c:roof});
-  d.doors.push({x,y:1.05,z:z+face*(dp/2+.03),sx:1.2,sy:2.1,sz:.12,c:0x6b4226});
-  for(const sx of[-1,1])for(const sz of[-1,1])d.windows.push({x:x+sx*w*.3,y:h*.62,z:z+sz*(dp/2+.03),sx:.95,sy:.95,sz:.1,c:0x8fd3ff});
-  d.solids.push({x1:x-w/2,x2:x+w/2,z1:z-dp/2,z2:z+dp/2,y1:0,y2:h})}
+  d.roofs.push({x,y:h+.16+rh/2,z,sx:w,sy:rh,sz:dp,c:roof});
+  const H=houseParts(x,z,w,dp,h,face);d.houses.push({x,z,w,dp,h,face});
+  for(const q of H.walls){d.walls.push(Object.assign(q,{c:wall}));d.solids.push(boxSolid(q,{cover:true}))}
+  d.solids.push(boxSolid(H.ceil,{cover:true,ceil:true}));for(const q of H.furni){d.furni.push(q);d.solids.push(boxSolid(q))}
+  d.furni.push(...H.decor);d.doors.push(H.door);d.windows.push(...H.windows)}
  const gx=(cx+.2+r()*.6)*CS,gz=(cz+.2+r()*.6)*CS,n=r()<.25?0:1+Math.floor(r()*7); // mỗi ô một khóm rừng
  for(let i=0;i<n;i++){const x=gx+(r()-.5)*24,z=gz+(r()-.5)*24,s=.8+r()*.9,c=pick([0x2f6b3a,0x3b7d43,0x285c36,0x4a8c46]);if(inCore(x,z)||taken(x,z,2.2))continue;
   d.trunks.push({x,y:1.4*s,z,sx:s,sy:s,sz:s,c:0x6b4a2f});for(let k=0;k<3;k++)d.leaves.push({x,y:(3.4+k*1.7)*s,z,sx:s*(2.7-k*.65),sy:s*(3.2-k*.4),sz:s*(2.7-k*.65),ry:r()*6,c});
@@ -389,23 +415,23 @@ function updateWorld(pos){
   const mk=(geo,cap,shadow)=>{const m=new THREE.InstancedMesh(geo,mat,cap);m.userData.cap=cap;m.castShadow=shadow;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m};
   CHUNK={key:'',trunks:mk(new THREE.CylinderGeometry(.3,.5,2.8,7),N*7,true),leaves:mk(new THREE.ConeGeometry(1,1,9),N*21,true),rocks:mk(new THREE.DodecahedronGeometry(1,0),N*3,true),
    blades:mk(new THREE.ConeGeometry(1,1,3),25*78,false),flowers:mk(new THREE.SphereGeometry(1,6,4),25*26,false),
-   walls:mk(new THREE.BoxGeometry(1,1,1),N*3,true),roofs:mk(new THREE.ConeGeometry(.8,1,4).rotateY(Math.PI/4),N*3,true),doors:mk(new THREE.BoxGeometry(1,1,1),N*3,false),windows:mk(new THREE.BoxGeometry(1,1,1),N*12,false)};
+   walls:mk(new THREE.BoxGeometry(1,1,1),N*18,true),furni:mk(new THREE.BoxGeometry(1,1,1),N*21,false),roofs:mk(new THREE.ConeGeometry(.8,1,4).rotateY(Math.PI/4),N*3,true),doors:mk(new THREE.BoxGeometry(1,1,1),N*3,false),windows:mk(new THREE.BoxGeometry(1,1,1),N*12,false)};
   sun.userData.off=sun.position.clone();scene.add(sun.target)}
  // mặt đất, nắng, mây, núi xa đi theo người chơi (đất nhích đúng từng ô vân để không trượt)
  groundMesh.position.x=Math.round(pos.x/10)*10;groundMesh.position.z=Math.round(pos.z/10)*10;
  sun.target.position.set(pos.x,0,pos.z);sun.position.copy(sun.userData.off).add(sun.target.position);
  farGroup.position.set(pos.x,0,pos.z);skyDome.position.set(pos.x,0,pos.z);sunGlow.position.copy(sun.userData.off).normalize().multiplyScalar(260).add(sun.target.position);
  const cx=Math.floor(pos.x/CS),cz=Math.floor(pos.z/CS),key=cx+','+cz;if(key===CHUNK.key)return;CHUNK.key=key;
- const all={trunks:[],leaves:[],rocks:[],blades:[],flowers:[],walls:[],roofs:[],doors:[],windows:[]};
+ const all={trunks:[],leaves:[],rocks:[],blades:[],flowers:[],walls:[],roofs:[],doors:[],windows:[],furni:[]};CHUNK_HOUSES.length=0;
  for(const so of CHUNK_SOLIDS){const i=SOLIDS.indexOf(so);if(i>=0)SOLIDS.splice(i,1)}CHUNK_SOLIDS.length=0;
  for(let i=-CR;i<=CR;i++)for(let j=-CR;j<=CR;j++){const d=chunkData(cx+i,cz+j),near=Math.abs(i)<=2&&Math.abs(j)<=2;
-  all.trunks.push(...d.trunks);all.leaves.push(...d.leaves);all.rocks.push(...d.rocks);for(const k of['walls','roofs','doors','windows'])all[k].push(...d[k]);if(near){all.blades.push(...d.blades);all.flowers.push(...d.flowers)}
+  all.trunks.push(...d.trunks);all.leaves.push(...d.leaves);all.rocks.push(...d.rocks);for(const k of['walls','roofs','doors','windows','furni'])all[k].push(...d[k]);CHUNK_HOUSES.push(...d.houses);if(near){all.blades.push(...d.blades);all.flowers.push(...d.flowers)}
   CHUNK_SOLIDS.push(...d.solids)}
- SOLIDS.push(...CHUNK_SOLIDS);CHUNK.all=all;for(const k in all)fillInstances(CHUNK[k],all[k]);if(SCN_K<1)setScenery(SCN_K)}
+ SOLIDS.push(...CHUNK_SOLIDS);gridDirty=true;CHUNK.all=all;for(const k in all)fillInstances(CHUNK[k],all[k]);if(SCN_K<1)setScenery(SCN_K)}
 // k=0: cảnh vật bị san phẳng, k=1: mọc lại đầy đủ
 let SCN_K=1;
 function setScenery(k){SCN_K=k;if(!CHUNK||!CHUNK.all)return;
- for(const n of['trunks','leaves','rocks','walls','roofs','doors','windows'])fillInstances(CHUNK[n],k<=0?[]:CHUNK.all[n].map(p=>Object.assign({},p,{y:p.y*k,sy:p.sy*k})))}
+ for(const n of['trunks','leaves','rocks','walls','roofs','doors','windows','furni'])fillInstances(CHUNK[n],k<=0?[]:CHUNK.all[n].map(p=>Object.assign({},p,{y:p.y*k,sy:p.sy*k})))}
 function buildWorld(){
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(560,560),new THREE.MeshStandardMaterial({map:TEX.grass,roughness:1}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);STATIC.push(ground);groundMesh=ground;
@@ -434,9 +460,13 @@ function buildWorld(){
    if(Math.hypot(x,z)<21||Math.abs(x)<6||Math.abs(z)<6||PADS.some(p=>Math.hypot(p.x-x,p.z-z)<7))continue;
    if(Math.abs(Math.abs(x)-44)<11&&Math.abs(Math.abs(z)-44)<11)continue;
    if(SOLIDS.some(s=>x+w/2+1.5>s.x1&&x-w/2-1.5<s.x2&&z+d/2+1.5>s.z1&&z-d/2-1.5<s.z2))continue;
-   const m=addBox(x,z,w,d,h,wc[made%wc.length]),roof=new THREE.Mesh(new THREE.ConeGeometry(.8,1,4).rotateY(Math.PI/4),new THREE.MeshStandardMaterial({color:rc[made%rc.length],roughness:.9,flatShading:true}));
-   roof.scale.set(w,2.2,d);roof.position.y=h/2+1.1;roof.castShadow=true;m.add(roof);
-   const face=z>0?-1:1;trim(m,1.2,2.1,.12,0,1.05-h/2,face*(d/2+.03),0x6b4226);for(const sx of[-1,1])trim(m,.95,.95,.1,sx*w*.3,h*.12,face*(d/2+.03),0x8fd3ff);made++}}
+   const face=z>0?-1:1,H=houseParts(x,z,w,d,h,face),col=wc[made%wc.length];
+   const piece=(q,c,flags,tex)=>{const m=addBox(q.x,q.z,q.sx,q.sz,q.sy,c,q.y-q.sy/2,tex?{tex}:{});Object.assign(m.userData.solid,flags);return m};
+   const parts=H.walls.map(q=>piece(q,col,{cover:true},'brick')),top=piece(H.ceil,col,{cover:true,ceil:true}),roof=new THREE.Mesh(new THREE.ConeGeometry(.8,1,4).rotateY(Math.PI/4),new THREE.MeshStandardMaterial({color:rc[made%rc.length],roughness:.9,flatShading:true}));
+   roof.scale.set(w,2.2,d);roof.position.y=1.18;roof.castShadow=true;top.add(roof);
+   for(const q of H.furni)piece(q,q.c,{});
+   for(const q of[...H.decor,H.door,...H.windows]){const o=parts[0].position;trim(parts[0],q.sx,q.sy,q.sz,q.x-o.x,q.y-o.y,q.z-o.z,q.c)}
+   CORE_HOUSES.push({x,z,w,dp:d,h,face,m:parts[0]});made++}}
  // 2 tháp cao có bậc
  for(const sx of[-1,1]){const tx=sx*44,tz=-sx*44,m=addBox(tx,tz,8,8,6,0xb9b3ad,0,{tex:'brick'});for(const a of[-1,1])for(const b of[-1,1])trim(m,1.3,1.1,1.3,a*3.35,3.55,b*3.35,0xa39d96,'brick');
   for(let i=0;i<12;i++)addBox(tx-sx*(4.5+i*.0),tz+sx*(3.5-i*.65),1.2,.7,(i+1)*.5,0xc7b299,0,{tex:'slab'})}
@@ -444,9 +474,9 @@ function buildWorld(){
  buildSky();buildScenery();
 }
 buildWorld();updateWorld(new THREE.Vector3());
-function groundAt(x,z,feet,r=.3){let h=0;for(const s of SOLIDS){if(x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r&&s.y2<=feet+.6&&s.y2>h)h=s.y2}return h}
-function blockedAt(x,z,feet,r=.45){for(const s of SOLIDS){if(s.y2>feet+.6&&s.y1<feet+1.9&&x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r)return true}return false}
-function insideSolid(p){if(p.y<0)return true;for(const s of SOLIDS)if(p.x>s.x1&&p.x<s.x2&&p.z>s.z1&&p.z<s.z2&&p.y>s.y1&&p.y<s.y2)return true;return false}
+function groundAt(x,z,feet,r=.3){let h=0;for(const s of cellSolids(x,z)){if(x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r&&s.y2<=feet+.6&&s.y2>h)h=s.y2}return h}
+function blockedAt(x,z,feet,r=.45){for(const s of cellSolids(x,z)){if(!s.ceil&&s.y2>feet+.6&&s.y1<feet+1.9&&x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r)return true}return false}
+function insideSolid(p){if(p.y<0)return true;for(const s of cellSolids(p.x,p.z))if(p.x>s.x1&&p.x<s.x2&&p.z>s.z1&&p.z<s.z2&&p.y>s.y1&&p.y<s.y2)return true;return false}
 
 // =================================================================== NGƯỜI QUE 3D
 function cap(len,r,mat,up){const g=new THREE.CapsuleGeometry(r,len,4,8);g.translate(0,up?len/2:-len/2,0);const m=new THREE.Mesh(g,mat);m.castShadow=true;return m}
@@ -610,6 +640,7 @@ const DIFFNOW=()=>DIFF[G.diff];
 function damage(t,src,dmg,o={}){
  if(t.dead||t.invulnT>0)return false;
  const tc=t.center(),dP=t===player?null:(player?player.pos.distanceTo(t.pos):null);
+ if(src&&src!==t&&wallBetween(o.from?o.from.clone().setY(Math.max(o.from.y,.9)):src.center(),tc))return false; // tường và trần nhà che đòn
  if(t.counterT>0&&src&&src!==t){kjCounter(t,src);return false}
  if(t.shieldT>0){burst(tc,6,0x7df9ff,5,.1,.3,0);SFX.block(dP);return false}
  if(src&&!src.isPlayer)dmg*=DIFFNOW().dmg;
@@ -699,7 +730,7 @@ function handPos(f){return f.pos.clone().add(new V3(0,1.55,0)).addScaledVector(f
 function updateProjs(dt){
  for(const p of G.projs){
   p.life-=dt;
-  const steps=p.type==='bullet'?4:2;
+  const steps=Math.max(p.type==='bullet'?4:2,Math.ceil(p.vel.length()*dt/.22)); // bước ngắn để không xuyên tường
   for(let s=0;s<steps&&p.life>0;s++){
    const sdt=dt/steps;
    if(p.grav)p.vel.y-=p.grav*sdt;
@@ -1783,7 +1814,7 @@ function castMountain(f){
 }
 function breakMap(at){const O=at||MT.pos;
  for(const m of DESTR){if(!m.parent)continue;scene.remove(m);
-  const si=SOLIDS.indexOf(m.userData.solid);if(si>=0)SOLIDS.splice(si,1);const ti=STATIC.indexOf(m);if(ti>=0)STATIC.splice(ti,1);
+  const si=SOLIDS.indexOf(m.userData.solid);if(si>=0){SOLIDS.splice(si,1);gridDirty=true}const ti=STATIC.indexOf(m);if(ti>=0)STATIC.splice(ti,1);
   const d=new THREE.Mesh(m.geometry,m.material.clone());d.position.copy(m.position);d.castShadow=true;scene.add(d);
   const dir=new V3(m.position.x-O.x,0,m.position.z-O.z);if(dir.lengthSq()<.01)dir.set(1,0,0);dir.normalize();
   G.debris.push({m:d,vel:dir.multiplyScalar(rand(10,24)).setY(rand(14,28)),av:new V3(rand(-3,3),rand(-3,3),rand(-3,3)),life:5});
@@ -1796,7 +1827,7 @@ function breakMap(at){const O=at||MT.pos;
  G.restoreT=25;
 }
 function restoreMap(){
- for(const m of DESTR){if(m.parent)continue;scene.add(m);STATIC.push(m);SOLIDS.push(m.userData.solid);
+ for(const m of DESTR){if(m.parent)continue;scene.add(m);STATIC.push(m);SOLIDS.push(m.userData.solid);gridDirty=true;
   m.scale.setScalar(.01);G.grow=(G.grow||[]);G.grow.push(m)}
  for(const c of CRACKS)scene.remove(c);CRACKS.length=0;
  // ai đứng lẫn trong khối vừa mọc lại thì đặt lên nóc
@@ -1883,10 +1914,12 @@ function updateFighter(f,inp,dt){
 }
 function physics(f,dt){
  f.vel.y-=(f.slamming&&f.vel.y<0?55:32)*dt;
- const ox=f.pos.x,oz=f.pos.z;
- f.pos.x+=f.vel.x*dt;if(blockedAt(f.pos.x,f.pos.z,f.pos.y)){f.pos.x=ox;f.vel.x*=f.state==='down'?-.4:0}
- f.pos.z+=f.vel.z*dt;if(blockedAt(f.pos.x,f.pos.z,f.pos.y)){f.pos.z=oz;f.vel.z*=f.state==='down'?-.4:0}
+ const n=Math.max(1,Math.ceil(Math.max(Math.abs(f.vel.x),Math.abs(f.vel.z))*dt/.5));
+ for(let i=0;i<n;i++){const ox=f.pos.x,oz=f.pos.z;
+  f.pos.x+=f.vel.x*dt/n;if(blockedAt(f.pos.x,f.pos.z,f.pos.y)){f.pos.x=ox;f.vel.x*=f.state==='down'?-.4:0}
+  f.pos.z+=f.vel.z*dt/n;if(blockedAt(f.pos.x,f.pos.z,f.pos.y)){f.pos.z=oz;f.vel.z*=f.state==='down'?-.4:0}}
  const py=f.pos.y;f.pos.y+=f.vel.y*dt;
+ if(f.vel.y>0)for(const s of cellSolids(f.pos.x,f.pos.z))if(s.ceil&&py+1.9<=s.y1+.05&&f.pos.y+1.9>s.y1&&f.pos.x>s.x1&&f.pos.x<s.x2&&f.pos.z>s.z1&&f.pos.z<s.z2){f.pos.y=s.y1-1.9;f.vel.y=0}
  const gh=groundAt(f.pos.x,f.pos.z,Math.max(py,f.pos.y));
  const was=f.onGround;
  if(f.pos.y<=gh&&f.vel.y<=0){f.pos.y=gh;if(!was){if(f.vel.y<-14)burst(f.pos.clone().add(new V3(0,.1,0)),6,0xcccccc,3,.25,.4,0,0);onLand(f)}f.vel.y=0;f.onGround=true}
@@ -1903,6 +1936,28 @@ function onLand(f){
 }
 
 // =================================================================== AI
+// điểm cần đi tới để vào / ra một căn nhà qua cửa (lz dương = phía cửa)
+function routeIn(p,H){const lx=p.x-H.x,lz=(p.z-H.z)*H.face,at=(a,b)=>({x:H.x+a,z:H.z+H.face*b}),front=H.dp/2+1.2;
+ if(inRect(H,p.x,p.z,-.1))return at(0,-.3);
+ if(lz>H.dp/2-.2&&Math.abs(lx)<.6)return at(0,-.3);
+ if(lz>H.dp/2+.4)return at(0,front);
+ const side=lx<0?-1:1,out=side*(H.w/2+1.2);
+ return Math.abs(lx)<H.w/2+.7?at(out,-front):at(out,front)}
+function routeOut(p,H){const lx=p.x-H.x;return{x:H.x,z:H.z+H.face*(Math.abs(lx)<.5?H.dp/2+1.6:H.dp/2-1.2)}}
+function nearHouse(p,max){let best=null,bd=max;for(const l of[CORE_HOUSES,CHUNK_HOUSES])for(const H of l){const d=Math.hypot(H.x-p.x,H.z-p.z);if(d<bd&&(!H.m||H.m.parent)){bd=d;best=H}}return best}
+function botShelter(b,t,inp,dd,dt){
+ const ai=b.ai,mine=houseAt(b.pos),sight=!wallBetween(b.center(),t.center());
+ if(mine&&b.hp<b.maxHp)b.hp=Math.min(b.maxHp,b.hp+6*dt); // nghỉ trong nhà thì hồi máu
+ if(ai.shelter){ai.shelterT-=dt;if(ai.shelterT<=0||(ai.shelter.m&&!ai.shelter.m.parent)){ai.shelter=null;ai.noShelter=G.time+rand(10,18)}}
+ else if(G.time>(ai.noShelter||0)&&(b.hp<b.maxHp*.55||Math.random()<dt*.01)){ai.shelter=nearHouse(b.pos,30);ai.shelterT=rand(9,16)}
+ if(!sight){inp.m1=false;inp.power=null}
+ let go=null,stay=false;const fighting=sight&&dd<5;
+ if(ai.shelter&&!fighting){if(mine===ai.shelter){go=routeIn(b.pos,mine);stay=Math.hypot(go.x-b.pos.x,go.z-b.pos.z)<.6}else go=mine?routeOut(b.pos,mine):routeIn(b.pos,ai.shelter)}
+ else{const th=houseAt(t.pos);if(mine!==th)go=mine?routeOut(b.pos,mine):th&&dd<25?routeIn(b.pos,th):null}
+ if(!go)return;
+ const dx=go.x-b.pos.x,dz=go.z-b.pos.z,l=Math.max(.01,Math.hypot(dx,dz));
+ inp.mx=stay?0:dx/l;inp.mz=stay?0:dz/l;inp.block=false;
+ if(!fighting&&!stay)b.yaw=Math.atan2(dx,dz)}
 function botInput(b,dt){
  const inp={mx:0,mz:0,m1:false,block:false,jump:false,dash:false,power:null,awaken:false,reload:false};
  if(b.dead||b.frozenT>0)return inp;
@@ -1936,6 +1991,7 @@ function botInput(b,dt){
    ecl_blink:dd>5&&dd<22,ecl_shuriken:dd>5&&dd<28&&facing,ecl_slash:dd>4&&dd<12&&facing,ecl_eclipse:dd<7,dark_wave:dd<16&&facing,dark_whirl:dd>5&&dd<15&&facing,dark_tentacle:dd<8};
   const avail=b.powers.map((p,i)=>[p,i]).filter(([p])=>b.cds[p]<=0&&ok[p]);if(avail.length)inp.power=pick(avail)[1]}}
  
+ botShelter(b,t,inp,dd,dt);
  // kẹt thì nhảy
  const sp=Math.hypot(b.vel.x,b.vel.z);if(Math.abs(mv)>0&&sp<1.2&&b.onGround)ai.stuckT+=dt;else ai.stuckT=0;
  if(ai.stuckT>.4||(t.pos.y-b.pos.y>1.5&&dd<6&&Math.random()<dt*2)){inp.jump=true;ai.stuckT=0}
@@ -1989,9 +2045,10 @@ function updateCamera(dt){
  const target=(player?player.pos:new V3()).clone().add(new V3(0,1.8,0));
  const fw=new V3(Math.sin(camYaw)*Math.cos(camPitch),-Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));
  const right=new V3(-Math.cos(camYaw),0,Math.sin(camYaw));
- let d=camDist;
+ const far=player&&houseAt(player.pos)?Math.min(camDist,2.6):camDist; // trong nhà thì kéo camera sát lại
+ let d=far;
  // tránh camera chui vào khối
- for(let s=.5;s<=camDist;s+=.25){const p=target.clone().addScaledVector(fw,-s).addScaledVector(right,.9*s/camDist);if(insideSolid(p)||p.y<.2){d=Math.max(1.2,s-.3);break}}
+ for(let s=.5;s<=far;s+=.2){const p=target.clone().addScaledVector(fw,-s).addScaledVector(right,.9*s/camDist);if(insideSolid(p)||p.y<.2){d=Math.max(.6,s-.3);break}}
  const pos=target.clone().addScaledVector(fw,-d).addScaledVector(right,.9*d/camDist);
  if(G.shake>0)pos.add(new V3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(G.shake));
  camera.position.copy(pos);camera.lookAt(target.clone().addScaledVector(fw,10));
@@ -2158,7 +2215,7 @@ function playStep(dt){
   if(press('Escape')&&isTouch)setPause(true);
   for(const k in once)if(!k.startsWith('T'))once[k]=false;
 }
-window.__dbg={get FIN(){return FIN},G,damage,awaken,openChar,closeChar,applyChar,CHARS,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderScene()}};
+window.__dbg={get FIN(){return FIN},G,look(y,p){camYaw=y;camPitch=p},houses:CORE_HOUSES,houseAt,wallBetween,damage,awaken,openChar,closeChar,applyChar,CHARS,get player(){return player},usePower,primary,setWeapon,startGame,step:(sec)=>{for(let t=0;t<sec;t+=1/60)playStep(1/60);renderScene()}};
 loop();
 </script>
 </body>
