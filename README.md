@@ -32,6 +32,9 @@ Mỗi trận có **100 bot**, nhà cửa mọc khắp bản đồ. Bot được 
 - Bấm **B**: **Địa Chấn Huyết Quyền** — dẫm nứt đất hất 50 mảnh đất và bot gần nhất lên trời, dịch chuyển đánh liên hoàn, 10 nắm đấm đỏ khổng lồ kết liễu; xong hoạt cảnh thêm 5 bot nữa gục
 - Sân chơi có đài trung tâm, tháp cao, cột, thùng gỗ và bệ nhảy
 - Bị hạ thì nhân vật vỡ thành từng khúc kiểu ragdoll, rồi hồi sinh sau vài giây
+- **Rơi từ độ cao** trên 12 m thì mất máu (càng cao càng đau); bệ nhảy và nhảy thường không bị tính
+- **Ngày đêm** luân phiên (một vòng khoảng 8 phút): ban đêm tối dần, bầu trời sẫm lại
+- **Mưa** ngẫu nhiên: trời xám, tầm nhìn ngắn lại, mưa rơi quanh camera
 
 | Phím | Hành động |
 |---|---|
