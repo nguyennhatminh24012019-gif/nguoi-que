@@ -242,7 +242,7 @@ const POWERS={
  kj_ruin:{ch:1,name:'Collateral Ruin',icon:'🔨',cd:10,desc:'Đập đất diện rộng không thể đỡ, tăng giáp khi ra đòn'},
  kj_storm:{ch:1,name:'Spiraling Storm',icon:'🛡️',cd:12,desc:'Thế phản công: bị đánh thì xoay hất văng kẻ địch và tăng giáp'},
  kj_bomb:{ch:1,name:'Stoic Bomb',icon:'💣',cd:30,desc:'Nổ cực mạnh: bot ở gần chết ngay, ở xa hơn mất máu'},
- kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Thoại, đấm liên hoàn trong ống xoáy đỏ, vỡ 4 lớp, hạ 100 bot'},
+ kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Thoại, đấm liên hoàn trong ống xoáy đỏ, vỡ 4 lớp, hạ 1000 bot gần nhất'},
  kj_seasons:{ch:1,name:'Five Seasons',icon:'💠',cd:12,desc:'Không gian vỡ như kính, nổ năng lượng diện rộng'},
  kj_dropkick:{ch:1,name:'20-20-20 Dropkick',icon:'🦵',cd:6,desc:'Lao tới đá móc, kết liễu 1 mục tiêu'},
  dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
@@ -1588,7 +1588,7 @@ function updateSB(dt){
   if(F.T>2.4){endFin();showCenter('💣 STOIC BOMB 💣',1.6)}
  }
 }
-// ================= UNLIMITED FLEX WORKS: thoại → 200 đấm → ném → ống xoáy đỏ (nhạc) → mắt chữ thập → 10.000 đấm → vỡ 4 lớp, 100 bot chết
+// ================= UNLIMITED FLEX WORKS: thoại → 200 đấm → ném → ống xoáy đỏ (nhạc) → mắt chữ thập → 10.000 đấm → vỡ 4 lớp, 1000 bot gần nhất chết
 const KF_Y=1500,KF_SAY=['時々、あの日がなかったら今頃何をしていただろうって考えることがあるんだ。','だが、そんなことはどうでもいい。','なぜならば、これで終わりだからだ！','KJの21の型……','Unlimited Flex Works! (アンリミテッド・フレックス・ワークス！)','くらえ！'];
 // ---------------- nhạc: dùng file người chơi tự chọn (chỉ lưu trong trình duyệt này), chưa có thì chơi nhạc tự soạn
 const MUSIC={key:'ulw',bytes:null,buf:null,name:'',gain:null,busy:false,label:'musicName',input:'musicIn',clear:'musicClear',empty:'Chưa chọn file: dùng nhạc nền có sẵn của game'};
@@ -1684,8 +1684,8 @@ function startKF(f){
  const ball=new THREE.SphereGeometry(.17,10,8),fm=basic({color:new THREE.Color(f.color)});
  F.flurry=Array.from({length:28},()=>{const m=add(new THREE.Mesh(ball,fm));m.visible=false;return m});
  F.eyes=kfEyes();F.eyes.visible=false;f.model.head.add(F.eyes);
- // bot gần nhất là bot trong hoạt cảnh, thêm 99 bot gần nhất nữa
- const others=G.fighters.filter(o=>o!==f&&o!==F.t&&!o.dead&&!o.nuked&&!o.heldBy).sort((a,b)=>a.pos.distanceTo(F.home)-b.pos.distanceTo(F.home)).slice(0,99);
+ // bot gần nhất là bot trong hoạt cảnh, thêm 999 bot gần nhất nữa
+ const others=G.fighters.filter(o=>o!==f&&o!==F.t&&!o.dead&&!o.nuked&&!o.heldBy).sort((a,b)=>a.pos.distanceTo(F.home)-b.pos.distanceTo(F.home)).slice(0,999);
  F.others=others;kjHold(F,[F.t,...others]);F.slots=others.map((o,i)=>new V3(O.x+(i%10-4.5)*1.7+rand(-.2,.2),O.y,O.z+20+Math.floor(i/10)*2.2));
  finPlace(f,O.x,O.y,O.z);
  F.vd=voiceStart()?Math.min(60,VOICE.buf.duration):0;if(F.vd){F.li=0;F.lt=0}else kfSay(F,0);return true}
