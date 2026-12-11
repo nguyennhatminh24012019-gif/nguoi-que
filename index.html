@@ -1571,10 +1571,10 @@ function updateSB(dt){
  }
 }
 // ================= UNLIMITED FLEX WORKS: thoại → 200 đấm → ném → ống xoáy đỏ (nhạc) → mắt chữ thập → 10.000 đấm → vỡ 4 lớp, 100 bot chết
-const KF_Y=1500,KF_SAY=["Sometimes, I wonder what I'd be doing right now if that day never happened.","But it doesn't matter...","Because with this...","IT'S OVER!","KJ's 21 Series: Unlimited Flex Works!"];
+const KF_Y=1500,KF_SAY=['時々、あの日がなかったら今頃何をしていただろうって考えることがあるんだ。','だが、そんなことはどうでもいい。','なぜならば、これで終わりだからだ！','KJの21の型……','Unlimited Flex Works! (アンリミテッド・フレックス・ワークス！)','くらえ！'];
 // ---------------- nhạc: dùng file người chơi tự chọn (chỉ lưu trong trình duyệt này), chưa có thì chơi nhạc tự soạn
 const MUSIC={key:'ulw',bytes:null,buf:null,name:'',gain:null,busy:false,label:'musicName',input:'musicIn',clear:'musicClear',empty:'Chưa chọn file: dùng nhạc nền có sẵn của game'};
-const VOICE={key:'voice',bytes:null,buf:null,name:'',src:null,busy:false,label:'voiceName',input:'voiceIn',clear:'voiceClear',empty:'Chưa chọn file: KJ nói tiếng Nhật bằng giọng trẻ'};
+const VOICE={key:'voice',bytes:null,buf:null,name:'',src:null,busy:false,label:'voiceName',input:'voiceIn',clear:'voiceClear',empty:'Chưa chọn file: KJ nói tiếng Nhật bằng giọng máy trầm'};
 function musicStore(mode,run){return new Promise(res=>{try{const q=indexedDB.open('nqdt-music',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>res(null);
  q.onsuccess=()=>{const t=q.result.transaction('f',mode),r=run(t.objectStore('f'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}}catch(e){res(null)}})}
 async function clipDecode(c){if(c.buf||!c.bytes||c.busy||!AC)return;c.busy=true;const bytes=c.bytes;
@@ -1600,18 +1600,19 @@ function musicStart(){musicStop();audioInit();if(!AC)return;const g=AC.createGai
   for(let k=0;k<4;k++)if(hard||k%2===0)note(t+k*BEAT/4,r*2*ARP[(i*4+k)%8],.11,'square',hard?.06:.04)}}
 function musicStop(){const g=MUSIC.gain;if(!g||!AC)return;MUSIC.gain=null;g.gain.setValueAtTime(g.gain.value,AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+.35);setTimeout(()=>g.disconnect(),600)}
 // ---------------- lời thoại có tiếng
-// câu thoại tiếng Nhật [chữ Nhật, phiên âm cho máy không có giọng Nhật]
-const KF_JA=[['あの日が起きなかったら、今ごろ何をしてたんだろうって、時々思うんだ。','Ano hi ga okinakattara, ima goro nani o shiteta n daroo tte, toki doki omoo n da.'],
- ['でも、もうどうでもいい。','Demo, moh doh demo ii.'],['だって、これで。','Datte, koreh deh.'],['終わりだ！','Owari da!'],
- ['ケージェーのにじゅういちシリーズ、アンリミテッド・フレックス・ワークス！','Keh jeh no nijuu ichi shiriizu, anrimiteddo furekkusu waakusu!']];
+// giọng KJ mặc định: [chữ cho máy đọc, phiên âm cho máy không có giọng Nhật, tốc độ, cao độ] — trầm, dằn giọng, không đều đều như đọc truyện
+const KF_JA=[['時々、あの日がなかったら、今頃何をしていただろうって、考えることがあるんだ。','Toki doki, ano hi ga nakattara, ima goro nani o shiteita daroo tte, kangaeru koto ga arun da.',1,.75],
+ ['だが！そんなことは、どうでもいい。','Daga! Sonna koto wa, doh demo ii.',1.05,.7],['なぜならば！これで、終わりだからだ！','Naze naraba! Koreh deh, owari dakara da!',1.15,.85],
+ ['ケージェーの、にじゅういちの型……','Keh jeh no, nijuu ichi no kata.',.85,.6],['アンリミテッド！フレックス！ワークス！','Anrimiteddo! Furekkusu! Waakusu!',1.1,.9],['くらええええ！','Kuraeeeh!',.9,1]];
 function kfSay(F,i){const S=window.speechSynthesis;F.li=i;F.lt=0;F.said=false;if(!S)return;if(S.speaking||S.pending)S.cancel();S.resume();
- const all=S.getVoices(),ja=all.filter(v=>/^ja/i.test(v.lang)),v=ja.find(v=>/nanami|aoi|kyoko|haruka|ayumi|sayaka|o-ren/i.test(v.name))||ja[0];
- const u=new SpeechSynthesisUtterance(KF_JA[i][v?0:1]);u.lang=v?'ja-JP':'en-US';if(v)u.voice=v;u.rate=i===3?1.15:1;u.pitch=i===3?1.9:1.7;u.volume=1;u.onend=()=>{if(F.u===u)F.said=true};F.u=u;S.speak(u)}
+ const ja=S.getVoices().filter(v=>/^ja/i.test(v.lang)),man=ja.find(v=>/keita|ichiro|daichi|naoki|otoya|hattori|takumi/i.test(v.name)),v=man||ja[0];
+ const[text,roma,rate,pitch]=KF_JA[i],u=new SpeechSynthesisUtterance(v?text:roma);u.lang=v?'ja-JP':'en-US';if(v)u.voice=v;
+ u.rate=rate;u.pitch=man||!v?pitch:pitch*.6; /* chỉ có giọng nữ thì hạ thấp xuống */ u.volume=1;u.onend=()=>{if(F.u===u)F.said=true};F.u=u;S.speak(u)}
 // đang phát file giọng: chia phụ đề theo độ dài từng câu
 function kfLineAt(k){const total=KF_SAY.reduce((n,t)=>n+t.length,0);let n=0;for(let i=0;i<KF_SAY.length;i++){n+=KF_SAY[i].length;if(k<n/total)return i}return KF_SAY.length-1}
 function kfDialogue(name,text){const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height,px=Math.max(16,Math.min(34,W*.036)),max=W*.88;
  g.save();g.textAlign='center';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#000';g.font=`800 ${px}px system-ui,sans-serif`;
- const lines=[''];for(const w of('"'+text+'"').split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(g.measureText(t).width>max&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=t}
+ const lines=[''];for(const w of('"'+text+'"').match(/[A-Za-z0-9'!?.()]+ ?|./gu)){const t=lines[lines.length-1]+w;if(g.measureText(t).width>max&&lines[lines.length-1]&&!/^[。、！？!?)"…]/.test(w))lines.push(w);else lines[lines.length-1]=t}
  let y=H*.87-(lines.length-1)*px*1.25;
  const put=(t,col)=>{g.strokeText(t,W/2,y,max);g.fillStyle=col;g.fillText(t,W/2,y,max);y+=px*1.25};
  y-=px*1.35;put(name+' nói:','#ffd166');y+=px*.1;for(const l of lines)put(l,'#fff');g.restore()}
@@ -1690,7 +1691,7 @@ function updateKF(dt){
   speedLines(i>=2?.4:0,true);kfDialogue(f.name,KF_SAY[i]);kfFlames(at(0,0,-.6),i>=3?3:1,.8,.12); // lửa nhỏ phía sau lưng, không che mặt
   if(i>=3)G.shake=Math.max(G.shake,.4);
   if(F.vd){if(F.lt>F.vd+.3){voiceStop();SFX.dash();next()}}
-  else{const done=F.said&&F.lt>Math.max(.9,len*.045),late=F.lt>(window.speechSynthesis&&speechSynthesis.speaking?len*.12+2:len*.062+.9);
+  else{const done=F.said&&F.lt>Math.max(.7,len*.07),late=F.lt>(window.speechSynthesis&&speechSynthesis.speaking?len*.2+2.5:len*.11+.8);
    if(done||late){if(i<KF_SAY.length-1)kfSay(F,i+1);else{SFX.dash();next()}}}
  }else if(F.ph===1){ // 200 đấm trong 1 giây
   const a=at(0,0,3.8),b=at(0,0,5);putMe(a,0);putVic(b,Math.PI);f.grabPose=KJ_POSE[(G.time*30|0)%2];flurry(a,b,.4);
