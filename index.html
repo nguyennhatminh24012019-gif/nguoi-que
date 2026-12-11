@@ -1477,6 +1477,10 @@ function kjWarp(f,t,a){const from=f.center();let x=t.pos.x+Math.sin(a)*1.5,z=t.p
  if(blockedAt(x,z,t.pos.y)){x=t.pos.x-Math.sin(a)*1.5;z=t.pos.z-Math.cos(a)*1.5}if(blockedAt(x,z,t.pos.y)){x=t.pos.x;z=t.pos.z}
  f.pos.set(x,t.pos.y,z);f.vel.set(0,0,0);f.yaw=Math.atan2(t.pos.x-x,t.pos.z-z);beam(from,f.center(),0xff8c1a,.18,.13)}
 function kjImpact(t,big){const c=t.center();burst(c,big?26:10,0xffffff,big?14:9,.17,.3,0);burst(c,big?18:6,0xff8c1a,big?11:7,.22,.35,0);ring(t.pos,big?5:2.2,0xff8c1a,.25);big?SFX.heavy(0):SFX.swing(0)}
+// tên hoạt cảnh hiện lên khi nắm đấm chạm tường (hai dòng: tiếng Anh và tiếng Nhật)
+function kjCredit(a){if(!(a>0))return;const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height;g.save();g.globalAlpha=Math.min(1,a);g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#000';g.fillStyle='#fff1c0';
+ const L=[["KJ's 21 Series — Unlimited Flex Works",Math.min(56,W*.062)],['ケージェー 21 号 無限柔軟作品',Math.min(44,W*.05)]];
+ L.forEach(([t,fs],i)=>{const y=H*.34+i*fs*1.5;g.font=`italic 900 ${fs}px system-ui,"Yu Gothic","Meiryo",sans-serif`;g.lineWidth=fs*.16;g.strokeText(t,W/2,y,W*.94);g.fillText(t,W/2,y,W*.94)});g.restore()}
 function speedLines(a,dark){const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height,R=Math.hypot(W,H)/2;g.clearRect(0,0,W,H);if(!(a>0))return;
  g.save();g.translate(W/2,H/2);g.globalAlpha=a;g.fillStyle=dark?'#000':'#fff';
  for(let i=0;i<70;i++){const q=rand(0,6.3),r=rand(.45,.8)*R,w=rand(.004,.018);g.beginPath();g.moveTo(Math.cos(q)*r,Math.sin(q)*r);g.lineTo(Math.cos(q-w)*R*1.2,Math.sin(q-w)*R*1.2);g.lineTo(Math.cos(q+w)*R*1.2,Math.sin(q+w)*R*1.2);g.fill()}
@@ -1741,11 +1745,12 @@ function updateKF(dt){
   while(F.hitW<4&&F.T>=.4+F.hitW*.28){kfBreak(F,F.hitW);F.hitW++}
   F.cam.copy(at(7.5+F.T,4.8,-8));F.look.copy(at(0,2.4,9));speedLines(.4,false);kfFlames(at(0,1.5,1),4,.5,.28);
   if(F.hitW)kjTitle('LỚP '+F.hitW+': '+KF_LAYER[F.hitW-1].n,1);
+  kjCredit(Math.min(1,Math.max(0,(F.T-.4)/.4)));
   if(F.T>1.7){kfBreakFx(at(0,1.5,24));glassCrack();F.vel=F.slots.map(q=>new V3((q.x-O.x)*rand(1,2.5),rand(8,20),rand(8,24)));F.fl=1;next()}
  }else{
   putMe(at(0,0,0),0);f.grabPose='throw';
   F.others.forEach((o,i)=>{if(o.dead)return;const v=F.vel[i];v.y-=22*dt;o.yaw+=dt*14;finPlace(o,o.pos.x+v.x*dt,Math.max(O.y,o.pos.y+v.y*dt),o.pos.z+v.z*dt)});
-  const k=out(F.T/1.2);F.cam.copy(at(14+8*k,5+9*k,6-6*k));F.look.copy(at(0,3,29));speedLines(0);kjTitle((F.others.length+1)+' HẠ GỤC!',(F.T-.3)/.2);
+  const k=out(F.T/1.2);F.cam.copy(at(14+8*k,5+9*k,6-6*k));F.look.copy(at(0,3,29));speedLines(0);kjTitle((F.others.length+1)+' HẠ GỤC!',(F.T-.3)/.2);kjCredit(1);
   kfFlames(at(rand(-9,9),0,rand(18,36)),6,1.5,.8);
   if(F.T>1.5&&!F.done){F.done=true;kjKill(F,'🧱')}
   if(F.T>2.2){endFin();showCenter('💥 UNLIMITED FLEX WORKS 💥',1.6);return}
