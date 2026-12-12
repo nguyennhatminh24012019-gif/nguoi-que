@@ -150,7 +150,7 @@ body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn,body.cine #em
   <div class="sec"><label>Vũ khí (đổi trong trận bằng Q)</label><div class="grid" id="weapons"></div></div>
   <div class="sec"><label>Nhân vật (nút 👤 góc trái hoặc phím C)</label><div id="charInfo" class="hint" style="margin:0"></div></div>
   <div class="sec" id="powersSec"><label>Sức mạnh — chọn 4 <span id="pcount"></span></label><div class="grid" id="powers"></div></div>
-  <div class="sec"><label>Đối thủ: luôn có 100 bot 🤖</label></div>
+  <div class="sec"><label>Đối thủ: 10.000 bot rải khắp bản đồ 🤖</label></div>
   <div class="sec"><label>Độ khó</label><div class="row" id="diffs"></div></div>
   <div class="sec"><label>🎵 Nhạc cho chiêu ULW (chọn file của bạn, chỉ lưu trên máy này)</label><input type="file" id="musicIn" accept="audio/*"><div class="row" style="margin-top:6px">Phát từ giây <input type="number" id="musicAt" min="0" step="1" style="width:80px"><button type="button" id="musicClear">Bỏ file</button></div><div class="hint" id="musicName" style="margin:4px 0 0"></div></div>
   <div class="sec"><label>🗣️ Giọng KJ lúc tung ULW (file ghi âm đọc cả đoạn thoại)</label><input type="file" id="voiceIn" accept="audio/*"><div class="row" style="margin-top:6px"><button type="button" id="voiceClear">Bỏ file</button></div><div class="hint" id="voiceName" style="margin:4px 0 0"></div></div>
@@ -283,7 +283,11 @@ const AWAKEN_HP=1000000; // máu khi thức tỉnh
 const DIFF={easy:{name:'Dễ',react:.85,block:.05,power:.1,dmg:.35,aim:.15},normal:{name:'Thường',react:.5,block:.16,power:.2,dmg:.55,aim:.09},hard:{name:'Khó',react:.25,block:.38,power:.36,dmg:.8,aim:.045},nightmare:{name:'😈 Ác Mộng',react:.1,block:.6,power:.6,dmg:1.15,aim:.02,hp:1000,nm:1}};
 
 // lựa chọn lưu lại
-const BOT_COUNT=100;
+const BOT_COUNT=100; // số bot đầy đủ (model + AI) cùng lúc quanh người chơi
+const BOT_TOTAL=10000,BOT_SIDE=100,BOT_STEP=26,BOT_IN=140,BOT_OUT=175,BOT_SEE=170; // 10.000 bot ảo, mỗi ô 26 m một con
+let REC=null,streamT=0;
+function buildRecords(){REC={x:new Float32Array(BOT_TOTAL),z:new Float32Array(BOT_TOTAL),alive:new Uint8Array(BOT_TOTAL),act:new Uint8Array(BOT_TOTAL)};let i=0;
+ for(let gx=0;gx<BOT_SIDE;gx++)for(let gz=0;gz<BOT_SIDE;gz++){REC.x[i]=(gx-BOT_SIDE/2+.5)*BOT_STEP+rand(-7,7);REC.z[i]=(gz-BOT_SIDE/2+.5)*BOT_STEP+rand(-7,7);REC.alive[i]=1;i++}}
 const CFG=Object.assign({name:'',color:'#3a86ff',weapon:'sword',powers:['fire','shield','blink','fireball'],bots:5,diff:'normal',char:'custom'},JSON.parse(localStorage.getItem('nqdt_cfg')||'{}'));
 if(!CHARS[CFG.char])CFG.char='custom';
 function saveCfg(){localStorage.setItem('nqdt_cfg',JSON.stringify(CFG))}
@@ -721,7 +725,7 @@ function blood(t){ // máu bắn tung toé và vũng máu trên sân khi bị h�
 }
 function kill(t,src,icon){
  if(t.dead)return;
- t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
+ t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:Infinity;if(!t.isPlayer&&t.rec>=0){REC.alive[t.rec]=0;REC.act[t.rec]=0;t.rec=-1}t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
  if(!t.noGore&&(!player||t.pos.distanceTo(player.pos)<35)){ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();blood(t)}
  addFeed(src,t,icon||'💀');
@@ -1820,7 +1824,7 @@ function updateKF(dt){
   F.others.forEach((o,i)=>{if(o.dead)return;const v=F.vel[i];v.y-=22*dt;o.yaw+=dt*14;finPlace(o,o.pos.x+v.x*dt,Math.max(O.y,o.pos.y+v.y*dt),o.pos.z+v.z*dt)});
   const k=out(F.T/1.2);F.cam.copy(at(14+8*k,5+9*k,6-6*k));F.look.copy(at(0,3,29));speedLines(0);kjTitle((F.others.length+1)+' HẠ GỤC!',(F.T-.3)/.2);kjCredit(1);
   kfFlames(at(rand(-9,9),0,rand(18,36)),6,1.5,.8);
-  if(F.T>1.5&&!F.done){F.done=true;kjKill(F,'🧱')}
+  if(F.T>1.5&&!F.done){F.done=true;kjKill(F,'🧱');killBots(Infinity,F.f.pos.x,F.f.pos.z,F.f,'🧱')}
   if(F.T>2.2){endFin();showCenter('💥 UNLIMITED FLEX WORKS 💥',1.6);return}
  }
  if(F.ph!==0&&F.ph!==4)kfScreenFire();
@@ -2111,8 +2115,7 @@ function updateFighter(f,inp,dt){
   }
  }else if(f.state==='attack'&&inp.m1&&WEAPONS[f.weapon].type==='melee'&&f.atkT>f.atkDur*.75){f.state='free';f.lastAtkEnd=G.time;primary(f)}
  physics(f,dt);
- if(!f.isPlayer&&player&&!player.dead&&!f.heldBy&&!(GR&&GR.sec)&&Math.hypot(f.pos.x-player.pos.x,f.pos.z-player.pos.z)>135){f.pos.copy(spawnPoint());f.vel.set(0,0,0)}
- f.model.root.position.copy(f.pos);f.model.root.rotation.y=f.yaw+(f.spinT>0?f.spinT*22:0);
+  f.model.root.position.copy(f.pos);f.model.root.rotation.y=f.yaw+(f.spinT>0?f.spinT*22:0);
  if(f.flipT!=null){f.flipT+=dt;const k=f.flipT/.85;if(k>=1){f.flipT=null;f.model.root.rotation.x=0;f.model.root.rotation.order='XYZ'}else f.model.root.rotation.x=-k*Math.PI*2}
  animate(f,dt);
 }
@@ -2328,14 +2331,15 @@ function startGame(){
  const names=[...BOTNAMES].sort(()=>Math.random()-.5);
  for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const BC=NM?['wild','eclipse']:['wild','eclipse',null];const ck=BC[i%BC.length]; /* bot không bao giờ được The Eternal Lord hay KJ */ const pw=ck?(ck==='eclipse'?ECL_MOVES:CHARS[ck].moves):PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
   const b=new Fighter({name:names[i%names.length]+(i<names.length?'':' '+(Math.floor(i/names.length)+1)),color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';b.maxHp=b.hp=1000;if(NM)b.ult=rand(0,60);G.fighters.push(b)}
- for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
+ buildRecords();for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z);if(!f.isPlayer){f.rec=-1;f.dead=true;f.respawnT=Infinity;f.model.root.visible=false}}
+ streamBots();
  camYaw=player.yaw;camPitch=.25;
  if(SIGN)SIGN.t=0;if(player.char==='kj')kjSign();
  $('#lobby').classList.add('hide');$('#hud').classList.remove('hide');updateCharBtn();if(isTouch)$('#touch').classList.remove('hide');
  buildSkillHud();buildWeaponHud();
  camera.clearViewOffset();for(const k in once)once[k]=false;
  SKY.setHex(DIFF[G.diff].nm?0x3a0a12:0xc4dcee);updateSky(0);
- G.state='play';showCenter(DIFF[G.diff].nm?'😈 ÁC MỘNG 😈<small>100 bot cực mạnh đang săn bạn</small>':'CHIẾN THÔI!<small>100 bot đang chờ bạn</small>',2.5);
+ G.state='play';showCenter(DIFF[G.diff].nm?'😈 ÁC MỘNG 😈<small>10.000 bot cực mạnh đang săn bạn</small>':'CHIẾN THÔI!<small>10.000 bot đang chờ bạn</small>',2.5);
  if(!isTouch)lockPtr();
 }
 function toLobby(){
@@ -2371,7 +2375,7 @@ function useSeal(){const p=player;let best=null,bd=9;for(const t of G.fighters){
 function updateSeals(dt){for(let i=SEALS.length-1;i>=0;i--){const S=SEALS[i],t=S.t;S.T+=dt;S.m.position.set(S.pos.x,S.pos.y+1.6,S.pos.z);S.m.rotation.y+=dt*.6;
  if(t.dead){scene.remove(S.m);SEALS.splice(i,1);continue}
  finPlace(t,S.pos.x,S.pos.y,S.pos.z);
- if(S.T>=4){scene.remove(S.m);SEALS.splice(i,1);t.invulnT=0;t.shieldT=0;ring(t.pos,5,0xb44dff,.5);kill(t,player,'🔲')}}}
+ if(S.T>=4){scene.remove(S.m);SEALS.splice(i,1);t.invulnT=0;t.shieldT=0;ring(t.pos,5,0xb44dff,.5);kill(t,player,'🔲');killBots(1000,player.pos.x,player.pos.z,player,'🔲')}}}
 let MARA=null;
 function useMarathon(){const p=player,goals=[new V3(44,0,-44),new V3(-44,0,44)];const g=goals.sort((a,b)=>a.distanceTo(p.pos)-b.distanceTo(p.pos))[0];
  const d=new V3(g.x-p.pos.x,0,g.z-p.pos.z).normalize();MARA={T:0,n:0,d,g,w:p.weapon};setWeapon(p,'sword');p.state='dash';p.stateT=4;p.invulnT=Math.max(p.invulnT,4);
@@ -2387,7 +2391,7 @@ function useFinal(){const p=player,a=10*Math.PI/180;p.yaw+=a;camYaw+=a;
  const g=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),new THREE.MeshBasicMaterial({color:0x48cae4,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide,fog:false}));scene.add(g);
  FINAL={T:0,m:g,done:false};ring(p.pos,8,0x48cae4,.6);SFX.awaken();showCenter('🌌 FINAL RIDE',2)}
 function updateFinal(dt){if(!FINAL)return;const F=FINAL,p=player;F.T+=dt;F.m.position.copy(p.center());F.m.scale.setScalar(.5+Math.min(1,F.T/.8)*40);
- if(!F.done&&F.T>=.8){F.done=true;let n=0;for(const t of G.fighters){if(t===p||t.dead)continue;t.invulnT=0;t.shieldT=0;kill(t,p,'🌌');n++}showCenter('🌌 '+n+' BOT BỊ HẠ',2)}
+ if(!F.done&&F.T>=.8){F.done=true;let n=0;n=killBots(Infinity,p.pos.x,p.pos.z,p,'🌌',40);showCenter('🌌 '+n+' BOT BỊ HẠ',2)}
  F.m.material.opacity=.28*Math.max(0,1-Math.max(0,F.T-1.4)/.8);
  if(F.T>=2.3){scene.remove(F.m);FINAL=null}}
 const charOpen=()=>!$('#charSel').classList.contains('hide');
@@ -2437,11 +2441,14 @@ const clock=new THREE.Clock();
 // bot ở xa vẽ gộp thành hình que đơn giản (3 lần vẽ cho tất cả) để 100 bot không làm giật máy
 let FAR=null;const FAR_D=isTouch?22:32;
 function renderScene(){
- if(!FAR){const mat=new THREE.MeshStandardMaterial({roughness:.6}),mk=(geo,y)=>{geo.translate(0,y,0);const m=new THREE.InstancedMesh(geo,mat,BOT_COUNT+2);m.frustumCulled=false;m.count=0;scene.add(m);return m};
+ if(!FAR){const mat=new THREE.MeshStandardMaterial({roughness:.6}),mk=(geo,y)=>{geo.translate(0,y,0);const m=new THREE.InstancedMesh(geo,mat,BOT_TOTAL+BOT_COUNT+2);m.frustumCulled=false;m.count=0;scene.add(m);return m};
   FAR=[mk(new THREE.SphereGeometry(.3,8,6),2.12),mk(new THREE.BoxGeometry(.18,.95,.18),1.42),mk(new THREE.BoxGeometry(.34,.95,.14),.48)]}
  const hid=[],o=new THREE.Object3D(),col=new THREE.Color();let n=0;
  if(G.state!=='lobby')for(const f of G.fighters){if(f.isPlayer||f.dead||!f.model.root.visible||(FIN&&(f===FIN.t))||camera.position.distanceTo(f.pos)<FAR_D)continue;
   f.model.root.visible=false;hid.push(f);o.position.copy(f.pos);o.rotation.y=f.yaw;o.updateMatrix();col.set(f.color);for(const m of FAR){m.setMatrixAt(n,o.matrix);m.setColorAt(n,col)}n++}
+ if(REC&&G.state!=='lobby'){const cx=camera.position.x,cz=camera.position.z,cap=BOT_TOTAL+BOT_COUNT;
+  for(let i=0;i<BOT_TOTAL&&n<cap;i++){if(!REC.alive[i]||REC.act[i])continue;const dx=REC.x[i]-cx,dz=REC.z[i]-cz;if(dx*dx+dz*dz>BOT_SEE*BOT_SEE)continue;
+   o.position.set(REC.x[i],0,REC.z[i]);o.rotation.y=(i*2.39)%6.283;o.updateMatrix();col.setHSL((i*.137)%1,.6,.5);for(const m of FAR){m.setMatrixAt(n,o.matrix);m.setColorAt(n,col)}n++}}
  for(const m of FAR){m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
  renderer.render(scene,camera);
  for(const f of hid)f.model.root.visible=true}
@@ -2459,12 +2466,31 @@ function loop(){
  if(G.state==='play')playStep(dt);
  renderScene();
 }
+// bot ảo: bot xa thì trả về dạng dữ liệu đứng yên, bot gần được dựng đầy đủ vào một slot trống
+function releaseBot(f){const i=f.rec;REC.x[i]=f.pos.x;REC.z[i]=f.pos.z;REC.act[i]=0;f.rec=-1;f.dead=true;f.respawnT=Infinity;f.model.root.visible=false}
+function assignBot(f,i){REC.act[i]=1;f.rec=i;f.dead=false;f.hp=f.maxHp;f.state='free';f.stateT=0;f.vel.set(0,0,0);f.frozenT=0;f.shieldT=0;f.counterT=0;f.armorT=0;f.spinT=0;f.grabPose=null;f.slamming=false;f.heldBy=null;f.cine=false;f.awakenT=0;f.onGround=true;f.respawnT=0;
+ f.model.root.scale.setScalar(1);f.model.ice.visible=false;f.pos.set(REC.x[i],groundAt(REC.x[i],REC.z[i],0),REC.z[i]);f.yaw=rand(0,6.283);f.model.root.position.copy(f.pos);f.model.root.rotation.y=f.yaw;f.invulnT=1.2;f.model.root.visible=true}
+function streamBots(){if(!REC||!player)return;const px=player.pos.x,pz=player.pos.z,pool=G.fighters.filter(f=>!f.isPlayer);
+ for(const f of pool){if(f.dead||f.rec<0||FIN||f.heldBy||f.cine)continue;if(Math.hypot(f.pos.x-px,f.pos.z-pz)>BOT_OUT)releaseBot(f)}
+ const free=pool.filter(f=>f.dead&&f.rec<0&&!f.heldBy);if(!free.length)return;
+ const cand=[];for(let i=0;i<BOT_TOTAL;i++){if(!REC.alive[i]||REC.act[i])continue;const dx=REC.x[i]-px,dz=REC.z[i]-pz,d2=dx*dx+dz*dz;if(d2<BOT_IN*BOT_IN)cand.push([d2,i])}
+ cand.sort((a,b)=>a[0]-b[0]);
+ for(const[,i]of cand){if(!free.length)break;if(blockedAt(REC.x[i],REC.z[i],0,1))continue;assignBot(free.shift(),i)}}
+// hạ n bot còn sống gần nhất (n=Infinity: tất cả), trong bán kính maxD quanh (ox,oz)
+function killBots(n,ox,oz,src,icon,maxD=Infinity){const list=[];for(let i=0;i<BOT_TOTAL;i++){if(!REC.alive[i])continue;if(maxD!==Infinity&&Math.hypot(REC.x[i]-ox,REC.z[i]-oz)>maxD)continue;list.push(i)}
+ const dist=i=>(REC.x[i]-ox)**2+(REC.z[i]-oz)**2;if(n<list.length)list.sort((a,b)=>dist(a)-dist(b));
+ const byRec=new Map();for(const f of G.fighters)if(!f.isPlayer&&f.rec>=0)byRec.set(f.rec,f);
+ const k=Math.min(n,list.length);let silent=0;
+ for(let j=0;j<k;j++){const i=list[j],f=byRec.get(i);if(f)kill(f,src,icon);else{REC.alive[i]=0;silent++}}
+ if(src&&src.isPlayer&&silent){src.kills+=silent;localStorage.setItem('nqdt_kills',totalKills()+silent)}
+ return k}
 function playStep(dt){
   if(G.slow>0){G.slow-=dt;dt*=.15}
   G.time+=dt;
   const pin=playerInput();
   updateCamera(dt);updateAim();
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
+  streamT-=dt;if(streamT<=0){streamT=.2;streamBots()}
   updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateSeals(dt);updateMarathon(dt);updateFinal(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
   G.shake=Math.max(0,G.shake-dt*1.8);
