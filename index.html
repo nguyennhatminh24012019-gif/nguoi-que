@@ -74,6 +74,15 @@ input[type=range]{flex:1;accent-color:#ffd166}
 #charSel .cbox{background:linear-gradient(160deg,#14121f,#241a3a);border:3px solid #ffd166;border-radius:18px;padding:16px 18px;width:min(1000px,95vw);max-height:92vh;overflow:auto}
 #charSel h2{margin:0 0 4px;text-align:center;color:#ffd166;font-size:34px;text-shadow:2px 2px 0 #000}
 #charSel .sub{text-align:center;color:#ccc;font-size:14px;margin-bottom:10px}
+#emoteBtn{position:fixed;left:14px;top:52px;z-index:15;font:800 15px 'Baloo 2';padding:3px 12px;border-radius:12px;border:2px solid #ffd166;background:#1b1830dd;color:#fff;cursor:pointer;box-shadow:0 3px 0 #000a}
+#emoteBtn:hover{background:#3b3460}
+#emoteMenu{position:fixed;inset:0;z-index:25;background:#000b;display:flex;align-items:center;justify-content:center}
+#emoteMenu.hide{display:none}
+#emoteMenu .emBox{background:linear-gradient(160deg,#14121f,#241a3a);border:3px solid #ffd166;border-radius:18px;padding:16px 22px;display:flex;flex-direction:column;gap:10px;min-width:260px;text-align:center}
+#emoteMenu h3{margin:0;color:#ffd166}
+#emoteMenu button{font:800 18px 'Baloo 2';padding:8px 12px;border-radius:12px;border:2px solid #ffd166;background:#1b1830;color:#fff;cursor:pointer}
+#emoteMenu button:hover{background:#3b3460}
+#emoteMenu p{margin:4px 0 0;color:#aaa;font-size:13px}
 #charGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:10px}
 .ch{background:#1b1830;border:3px solid #3b3460;border-radius:14px;padding:10px;cursor:pointer;transition:.12s;position:relative}
 .ch:hover{transform:translateY(-2px)}.ch.on{border-color:#ffd166;box-shadow:0 0 14px #ffd16688}
@@ -115,7 +124,7 @@ input[type=range]{flex:1;accent-color:#ffd166}
 .tbtn.dn{background:#ffd16699}
 #cine{position:fixed;inset:0;pointer-events:none;display:none;z-index:4}
 body.cine #cine{display:block}
-body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn{visibility:hidden}
+body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn,body.cine #emoteBtn{visibility:hidden}
 #cineCv{position:absolute;inset:0;width:100%;height:100%}
 #cine .lb{position:absolute;left:0;right:0;height:10vh;background:#000}#cine .lb.t{top:0}#cine .lb.b{bottom:0}
 #cineFlash{position:absolute;inset:0;background:#fff;opacity:0}
@@ -123,6 +132,7 @@ body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn{visibility:hi
 .touch #skills{bottom:auto;top:46px;transform:translateX(-50%) scale(.62);transform-origin:top center}
 .touch #weap{right:auto;left:16px;bottom:auto;top:90px}
 .touch #charBtn{font-size:13px;padding:2px 10px}
+.touch #emoteBtn{font-size:13px;padding:2px 10px}
 .touch #weap .ic{font-size:28px}.touch #weap .nm{font-size:16px}
 .touch #kd small{display:none}
 .touch #feed{right:auto;left:50%;transform:translateX(-50%);top:96px;align-items:center}
@@ -162,6 +172,8 @@ body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn{visibility:hi
 <div id="tags"></div>
 <div id="cine"><canvas id="cineCv"></canvas><div class="lb t"></div><div class="lb b"></div><div id="cineFlash"></div></div>
 <button id="charBtn">👤 Nhân vật</button>
+<button id="emoteBtn">😀 Emote (E)</button>
+<div id="emoteMenu" class="hide"><div class="emBox"><h3>😀 Chọn emote</h3><button data-e="wave">1 · 👋 Vẫy tay</button><button data-e="dance">2 · 💃 Nhảy múa</button><button data-e="cheer">3 · 🎉 Ăn mừng</button><button data-e="bow">4 · 🙇 Cúi chào</button><p>Bấm E hoặc Esc để đóng. Di chuyển, nhảy hoặc đánh sẽ dừng emote.</p></div></div>
 <div id="charSel" class="hide"><div class="cbox"><h2>CHỌN NHÂN VẬT</h2><div class="sub" id="charSub"></div><div id="charGrid"></div><button id="charClose">Đóng (C)</button></div></div>
 <div id="flash"></div><div id="vign"></div>
 <div id="pause" class="hide">
@@ -568,7 +580,16 @@ function attackPose(f){
  }
  return mk(arms);
 }
+function emotePose(f){const a=f.animT||0,s=Math.sin(a*8),c=Math.cos(a*8);
+ switch(f.emote){
+  case'wave':return mk({rUx:2.8,rOut:.3,rEl:1.1+Math.sin(a*10)*.6,lUx:.15,lOut:.1,lEl:.2,lean:-.05});
+  case'dance':return mk({hipY:-Math.abs(s)*.12,lean:s*.12,rUx:-.9+s*.6,lUx:-.9-s*.6,rOut:.9,lOut:.9,rEl:1.2,lEl:1.2,rTh:s*.5,lTh:-s*.5,rKn:Math.max(0,-c)*.9+.1,lKn:Math.max(0,c)*.9+.1});
+  case'cheer':{const b=Math.abs(Math.sin(a*6));return mk({hipY:-b*.1,rUx:2.9,lUx:2.9,rEl:.2,lEl:.2,rOut:.2,lOut:.2,lean:-.1-b*.1,headX:-.2})}
+  case'bow':{const k=Math.min(1,(a-(f.emoteStart||0))/.6);return mk({lean:.75*k,headX:.35*k,hipY:-.12*k,rUx:.15,lUx:.15,rOut:.1,lOut:.1,rEl:.1,lEl:.1})}
+ }
+ return mk({})}
 function targetPose(f){
+ if(f.emote)return emotePose(f);
  if(f.cine)return mk({rOut:.12,lOut:.12});
  if(f.heldBy&&f.heldBy.grabPose==='drag')return mk({fall:-1.5,rUx:.3,rOut:.8,lUx:.3,lOut:.8,rTh:.3,lTh:.5,lKn:.4});
  if(f.heldBy){const w=Math.sin(f.animT*14);return mk({lean:-.25,headX:-.45,rUx:2.3+w*.25,rOut:.7,rEl:.6,lUx:2.3-w*.25,lOut:.7,lEl:.6,rTh:.5+w*.2,rKn:.7,lTh:-.2-w*.2,lKn:.3})}
@@ -681,7 +702,7 @@ function damage(t,src,dmg,o={}){
   if(o.gb){t.state='hurt';t.stateT=1.1;floatText(t,'VỠ THẾ!','#ff6b6b',26);SFX.heavy(dP);burst(tc,12,0xffffff,7,.12,.35,6)}
   else{dmg*=.15;burst(tc,6,0xffffff,5,.08,.25,0);SFX.block(dP);t.hp-=dmg;if(t.hp<=0)kill(t,src,o.icon);return true}
  }
- t.hp-=dmg;t.flashT=.12;t.lastHurt=G.time;
+ t.hp-=dmg;t.flashT=.12;t.lastHurt=G.time;t.emote=null;
  if(src&&src!==t){if(src.awakenT<=0)src.ult=Math.min(100,src.ult+dmg*(src.isPlayer?1.6:DIFFNOW().nm?1.8:.9))}
  if(t.awakenT<=0)t.ult=Math.min(100,t.ult+dmg*.35);
  const kb=o.kb||new V3();
@@ -708,7 +729,7 @@ function blood(t){ // máu bắn tung toé và vũng máu trên sân khi bị h�
 }
 function kill(t,src,icon){
  if(t.dead)return;
- t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
+ t.dead=true;t.emote=null;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
  if(!t.noGore&&(!player||t.pos.distanceTo(player.pos)<35)){ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();blood(t)}
  addFeed(src,t,icon||'💀');
@@ -2202,6 +2223,8 @@ const keys={},once={};let mouseL=false,mouseR=false;
 let camYaw=0,camPitch=.25,camDist=7.5,locked=false;
 const input={mx:0,mz:0};
 addEventListener('keydown',e=>{if(e.target===$('#nameIn'))return;
+ if(emoteOpen){if(e.code==='KeyE'||e.code==='Escape'){e.preventDefault();closeEmote();return}const n=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(n>=0){e.preventDefault();pickEmote(EMOTES[n]);return}return}
+ if(e.code==='KeyE'&&G.state==='play'&&!charOpen()){e.preventDefault();openEmote();return}
  if((e.code==='KeyC'||(e.code==='Escape'&&charOpen()))&&['play','lobby','charsel'].includes(G.state)){e.preventDefault();charOpen()?closeChar():openChar();return}if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(!keys[e.code])once[e.code]=true;keys[e.code]=true;audioInit()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 const press=c=>{if(once[c]){once[c]=false;return true}return false};
@@ -2210,7 +2233,7 @@ addEventListener('mouseup',e=>{if(e.button===0)mouseL=false;if(e.button===2)mous
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!locked)return;camYaw-=e.movementX*.0024;camPitch=clamp(camPitch+e.movementY*.0022,-.9,1.25)});
 addEventListener('wheel',e=>{if(G.state==='play')camDist=clamp(camDist+Math.sign(e.deltaY)*.8,3,14)},{passive:true});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&G.state==='play'&&!isTouch&&!charOpen())setPause(true)});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&G.state==='play'&&!isTouch&&!charOpen()&&!emoteOpen)setPause(true)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseL=mouseR=false});
 const T={mx:0,mz:0,m1:false,block:false};
 function playerInput(){
@@ -2223,6 +2246,7 @@ function playerInput(){
  const inp={mx,mz,yaw:camYaw,m1:mouseL||T.m1,block:mouseR||keys.KeyF||T.block,jump:press('Space')||(once.Tj&&!(once.Tj=false)),dash:press('ShiftLeft')||press('ShiftRight')||(once.Td&&!(once.Td=false)),
   power,awaken:press('KeyG')||(once.Tg&&!(once.Tg=false)),fin:press('KeyZ')||(once.Tz&&!(once.Tz=false)),head:press('KeyP')||(once.Tp&&!(once.Tp=false)),space:press('KeyJ')||(once.Tv&&!(once.Tv=false)),quake:press('KeyB')||(once.Tb&&!(once.Tb=false)),reload:press('KeyR')};
  if(press('KeyQ')||(once.Tq&&!(once.Tq=false))){const i=(WKEYS.indexOf(p.weapon)+1)%WKEYS.length;if(p.state==='free'){setWeapon(p,WKEYS[i]);buildWeaponHud();SFX.click()}}
+ if(p.emote&&(mx||mz||inp.jump||inp.m1||inp.block||inp.dash||power!==null||inp.awaken||inp.fin||inp.head||inp.space||inp.quake))p.emote=null;
  p.aimPitch=camPitch*.8;
  return inp;
 }
@@ -2335,6 +2359,13 @@ function toLobby(){
 }
 // ---------------- CHỌN NHÂN VẬT
 function applyChar(f,k){f.char=k;f.powers=(k==='custom'?CFG.powers:f.awakenT>0&&CHARS[k].awk?CHARS[k].awk:CHARS[k].moves).slice();f.cds={};for(const p of f.powers)f.cds[p]=0;f.stormT=0}
+const EMOTES=['wave','dance','cheer','bow'];let emoteOpen=false;
+function openEmote(){if(G.state!=='play')return;emoteOpen=true;$('#emoteMenu').classList.remove('hide');mouseL=mouseR=false;if(document.pointerLockElement)document.exitPointerLock()}
+function closeEmote(){if(!emoteOpen)return;emoteOpen=false;$('#emoteMenu').classList.add('hide');if(G.state==='play'&&!isTouch)lockPtr()}
+function pickEmote(id){if(player){player.emote=id;player.emoteStart=player.animT||0}closeEmote()}
+$('#emoteBtn').onclick=()=>{if(emoteOpen)closeEmote();else openEmote()};
+document.querySelectorAll('#emoteMenu [data-e]').forEach(b=>b.onclick=()=>pickEmote(b.dataset.e));
+$('#emoteMenu').onclick=e=>{if(e.target.id==='emoteMenu')closeEmote()};
 const charOpen=()=>!$('#charSel').classList.contains('hide');
 function updateCharBtn(){const C=CHARS[CFG.char]||CHARS.custom;$('#charBtn').textContent=`👤 ${C.icon} ${C.name}${isTouch?'':' (C)'}`;$('#charBtn').classList.toggle('hide',!['play','lobby','charsel'].includes(G.state))}
 function buildCharSel(){const g=$('#charGrid');g.innerHTML='';const n=totalKills();
