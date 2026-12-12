@@ -173,7 +173,8 @@ body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn,body.cine #em
 <div id="cine"><canvas id="cineCv"></canvas><div class="lb t"></div><div class="lb b"></div><div id="cineFlash"></div></div>
 <button id="charBtn">👤 Nhân vật</button>
 <button id="emoteBtn">😀 Emote (E)</button>
-<div id="emoteMenu" class="hide"><div class="emBox"><h3>😀 Chọn emote</h3><button data-e="wave">1 · 👋 Vẫy tay</button><button data-e="dance">2 · 💃 Nhảy múa</button><button data-e="cheer">3 · 🎉 Ăn mừng</button><button data-e="bow">4 · 🙇 Cúi chào</button><p>Bấm E hoặc Esc để đóng. Di chuyển, nhảy hoặc đánh sẽ dừng emote.</p></div></div>
+<div id="emoteMenu" class="hide"><div class="emBox"><h3>⚡ Chiêu &amp; emote</h3><button data-e="flip" data-label="1 · 🤸 Flip">1 · 🤸 Flip</button><button data-e="seal" data-label="2 · 🔲 Eternal Seal">2 · 🔲 Eternal Seal</button><button data-e="marathon" data-label="3 · 🏃 The Marathons">3 · 🏃 The Marathons</button><button data-e="final" data-label="4 · 🌌 Final Ride">4 · 🌌 Final Ride</button>
+<p>Bấm E hoặc Esc để đóng. Mở khoá bằng số lần hạ gục tích luỹ.</p></div></div>
 <div id="charSel" class="hide"><div class="cbox"><h2>CHỌN NHÂN VẬT</h2><div class="sub" id="charSub"></div><div id="charGrid"></div><button id="charClose">Đóng (C)</button></div></div>
 <div id="flash"></div><div id="vign"></div>
 <div id="pause" class="hide">
@@ -580,16 +581,7 @@ function attackPose(f){
  }
  return mk(arms);
 }
-function emotePose(f){const a=f.animT||0,s=Math.sin(a*8),c=Math.cos(a*8);
- switch(f.emote){
-  case'wave':return mk({rUx:2.8,rOut:.3,rEl:1.1+Math.sin(a*10)*.6,lUx:.15,lOut:.1,lEl:.2,lean:-.05});
-  case'dance':return mk({hipY:-Math.abs(s)*.12,lean:s*.12,rUx:-.9+s*.6,lUx:-.9-s*.6,rOut:.9,lOut:.9,rEl:1.2,lEl:1.2,rTh:s*.5,lTh:-s*.5,rKn:Math.max(0,-c)*.9+.1,lKn:Math.max(0,c)*.9+.1});
-  case'cheer':{const b=Math.abs(Math.sin(a*6));return mk({hipY:-b*.1,rUx:2.9,lUx:2.9,rEl:.2,lEl:.2,rOut:.2,lOut:.2,lean:-.1-b*.1,headX:-.2})}
-  case'bow':{const k=Math.min(1,(a-(f.emoteStart||0))/.6);return mk({lean:.75*k,headX:.35*k,hipY:-.12*k,rUx:.15,lUx:.15,rOut:.1,lOut:.1,rEl:.1,lEl:.1})}
- }
- return mk({})}
 function targetPose(f){
- if(f.emote)return emotePose(f);
  if(f.cine)return mk({rOut:.12,lOut:.12});
  if(f.heldBy&&f.heldBy.grabPose==='drag')return mk({fall:-1.5,rUx:.3,rOut:.8,lUx:.3,lOut:.8,rTh:.3,lTh:.5,lKn:.4});
  if(f.heldBy){const w=Math.sin(f.animT*14);return mk({lean:-.25,headX:-.45,rUx:2.3+w*.25,rOut:.7,rEl:.6,lUx:2.3-w*.25,lOut:.7,lEl:.6,rTh:.5+w*.2,rKn:.7,lTh:-.2-w*.2,lKn:.3})}
@@ -702,7 +694,7 @@ function damage(t,src,dmg,o={}){
   if(o.gb){t.state='hurt';t.stateT=1.1;floatText(t,'VỠ THẾ!','#ff6b6b',26);SFX.heavy(dP);burst(tc,12,0xffffff,7,.12,.35,6)}
   else{dmg*=.15;burst(tc,6,0xffffff,5,.08,.25,0);SFX.block(dP);t.hp-=dmg;if(t.hp<=0)kill(t,src,o.icon);return true}
  }
- t.hp-=dmg;t.flashT=.12;t.lastHurt=G.time;t.emote=null;
+ t.hp-=dmg;t.flashT=.12;t.lastHurt=G.time;
  if(src&&src!==t){if(src.awakenT<=0)src.ult=Math.min(100,src.ult+dmg*(src.isPlayer?1.6:DIFFNOW().nm?1.8:.9))}
  if(t.awakenT<=0)t.ult=Math.min(100,t.ult+dmg*.35);
  const kb=o.kb||new V3();
@@ -729,7 +721,7 @@ function blood(t){ // máu bắn tung toé và vũng máu trên sân khi bị h�
 }
 function kill(t,src,icon){
  if(t.dead)return;
- t.dead=true;t.emote=null;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
+ t.dead=true;t.nuked=false;t.hp=0;t.deaths++;t.respawnT=t.isPlayer?3:5;t.model.root.visible=false;t.state='free';
  if(src&&src!==t){src.kills++;src.ult=Math.min(100,src.ult+25)}
  if(!t.noGore&&(!player||t.pos.distanceTo(player.pos)<35)){ragdoll(t,t.lastHitDir||new V3(0,0,1));SFX.die();blood(t)}
  addFeed(src,t,icon||'💀');
@@ -2121,6 +2113,7 @@ function updateFighter(f,inp,dt){
  physics(f,dt);
  if(!f.isPlayer&&player&&!player.dead&&!f.heldBy&&!(GR&&GR.sec)&&Math.hypot(f.pos.x-player.pos.x,f.pos.z-player.pos.z)>135){f.pos.copy(spawnPoint());f.vel.set(0,0,0)}
  f.model.root.position.copy(f.pos);f.model.root.rotation.y=f.yaw+(f.spinT>0?f.spinT*22:0);
+ if(f.flipT!=null){f.flipT+=dt;const k=f.flipT/.85;if(k>=1){f.flipT=null;f.model.root.rotation.x=0;f.model.root.rotation.order='XYZ'}else f.model.root.rotation.x=-k*Math.PI*2}
  animate(f,dt);
 }
 function physics(f,dt){
@@ -2246,7 +2239,6 @@ function playerInput(){
  const inp={mx,mz,yaw:camYaw,m1:mouseL||T.m1,block:mouseR||keys.KeyF||T.block,jump:press('Space')||(once.Tj&&!(once.Tj=false)),dash:press('ShiftLeft')||press('ShiftRight')||(once.Td&&!(once.Td=false)),
   power,awaken:press('KeyG')||(once.Tg&&!(once.Tg=false)),fin:press('KeyZ')||(once.Tz&&!(once.Tz=false)),head:press('KeyP')||(once.Tp&&!(once.Tp=false)),space:press('KeyJ')||(once.Tv&&!(once.Tv=false)),quake:press('KeyB')||(once.Tb&&!(once.Tb=false)),reload:press('KeyR')};
  if(press('KeyQ')||(once.Tq&&!(once.Tq=false))){const i=(WKEYS.indexOf(p.weapon)+1)%WKEYS.length;if(p.state==='free'){setWeapon(p,WKEYS[i]);buildWeaponHud();SFX.click()}}
- if(p.emote&&(mx||mz||inp.jump||inp.m1||inp.block||inp.dash||power!==null||inp.awaken||inp.fin||inp.head||inp.space||inp.quake))p.emote=null;
  p.aimPitch=camPitch*.8;
  return inp;
 }
@@ -2359,13 +2351,45 @@ function toLobby(){
 }
 // ---------------- CHỌN NHÂN VẬT
 function applyChar(f,k){f.char=k;f.powers=(k==='custom'?CFG.powers:f.awakenT>0&&CHARS[k].awk?CHARS[k].awk:CHARS[k].moves).slice();f.cds={};for(const p of f.powers)f.cds[p]=0;f.stormT=0}
-const EMOTES=['wave','dance','cheer','bow'];let emoteOpen=false;
-function openEmote(){if(G.state!=='play')return;emoteOpen=true;$('#emoteMenu').classList.remove('hide');mouseL=mouseR=false;if(document.pointerLockElement)document.exitPointerLock()}
+const EMOTES=['flip','seal','marathon','final'],EMOTE_NEED={flip:10,seal:10000,marathon:47,final:10000};let emoteOpen=false;
+function refreshEmoteMenu(){document.querySelectorAll('#emoteMenu [data-e]').forEach(b=>{const id=b.dataset.e,ok=totalKills()>=EMOTE_NEED[id];b.disabled=!ok;b.textContent=ok?b.dataset.label:b.dataset.label+'  🔒 '+EMOTE_NEED[id]+' kills'})}
+function openEmote(){if(G.state!=='play')return;refreshEmoteMenu();emoteOpen=true;$('#emoteMenu').classList.remove('hide');mouseL=mouseR=false;if(document.pointerLockElement)document.exitPointerLock()}
 function closeEmote(){if(!emoteOpen)return;emoteOpen=false;$('#emoteMenu').classList.add('hide');if(G.state==='play'&&!isTouch)lockPtr()}
-function pickEmote(id){if(player){player.emote=id;player.emoteStart=player.animT||0}closeEmote()}
+function pickEmote(id){if(totalKills()<EMOTE_NEED[id]){showCenter('🔒 Cần '+EMOTE_NEED[id]+' lần hạ gục',1.5);return}closeEmote();if(!player||player.dead||G.state!=='play')return;({flip:useFlip,seal:useSeal,marathon:useMarathon,final:useFinal})[id]()}
 $('#emoteBtn').onclick=()=>{if(emoteOpen)closeEmote();else openEmote()};
 document.querySelectorAll('#emoteMenu [data-e]').forEach(b=>b.onclick=()=>pickEmote(b.dataset.e));
 $('#emoteMenu').onclick=e=>{if(e.target.id==='emoteMenu')closeEmote()};
+// ---- chiêu mở khoá bằng số lần hạ gục
+function useFlip(){const p=player;if(!p.onGround)return;p.vel.y=12.5;p.onGround=false;p.flipT=0;p.model.root.rotation.order='YXZ';SFX.jump();showCenter('🤸 BACKFLIP',.8)}
+let SEALS=[];
+function useSeal(){const p=player;let best=null,bd=9;for(const t of G.fighters){if(t===p||t.dead)continue;const d=t.pos.distanceTo(p.pos);if(d<bd&&(t.state==='down'||t.frozenT>0)){bd=d;best=t}}
+ if(!best){showCenter('Cần một bot đang gục ở gần',1.5);return}
+ const m=new THREE.Mesh(new THREE.BoxGeometry(3.2,3.2,3.2),new THREE.MeshBasicMaterial({color:0x3b0a6b,transparent:true,opacity:.35,depthWrite:false,fog:false}));
+ m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0xb44dff})));scene.add(m);
+ SEALS.push({t:best,m,T:0,pos:best.pos.clone()});best.invulnT=0;best.shieldT=0;ring(best.pos,4,0xb44dff,.5);SFX.zap();
+ showCenter('🔲 VÙNG NGỤC TÀNG<small>'+best.name+' đã bị phong ấn!</small>',2.5)}
+function updateSeals(dt){for(let i=SEALS.length-1;i>=0;i--){const S=SEALS[i],t=S.t;S.T+=dt;S.m.position.set(S.pos.x,S.pos.y+1.6,S.pos.z);S.m.rotation.y+=dt*.6;
+ if(t.dead){scene.remove(S.m);SEALS.splice(i,1);continue}
+ finPlace(t,S.pos.x,S.pos.y,S.pos.z);
+ if(S.T>=4){scene.remove(S.m);SEALS.splice(i,1);t.invulnT=0;t.shieldT=0;ring(t.pos,5,0xb44dff,.5);kill(t,player,'🔲')}}}
+let MARA=null;
+function useMarathon(){const p=player,goals=[new V3(44,0,-44),new V3(-44,0,44)];const g=goals.sort((a,b)=>a.distanceTo(p.pos)-b.distanceTo(p.pos))[0];
+ const d=new V3(g.x-p.pos.x,0,g.z-p.pos.z).normalize();MARA={T:0,n:0,d,g,w:p.weapon};setWeapon(p,'sword');p.state='dash';p.stateT=4;p.invulnT=Math.max(p.invulnT,4);
+ showCenter('🏃 THE MARATHONS<small>3000 km/h · chạy về spawn</small>',1.6);SFX.dash()}
+function updateMarathon(dt){if(!MARA)return;const M=MARA,p=player;if(!p||p.dead){MARA=null;return}M.T+=dt;const sp=60;
+ const ox=p.pos.x,oz=p.pos.z;p.pos.x+=M.d.x*sp*dt;p.pos.z+=M.d.z*sp*dt;if(blockedAt(p.pos.x,p.pos.z,p.pos.y)){p.pos.x=ox;p.pos.z=oz;M.T=99}
+ p.vel.set(0,0,0);p.yaw=Math.atan2(M.d.x,M.d.z);p.grabPose='run';p.model.root.position.copy(p.pos);
+ for(const t of G.fighters){if(t===p||t.dead||M.n>=13)continue;if(t.pos.distanceTo(p.pos)<2.6){M.n++;t.invulnT=0;t.shieldT=0;kill(t,p,'🗡️')}}
+ const done=p.pos.distanceTo(M.g)<6||M.T>=4||M.n>=13||M.T>=99;
+ if(done){setWeapon(p,M.w);p.grabPose=null;p.state='free';p.stateT=0;if(M.n>0)showCenter('CLUTCH! '+M.n+' BOT',1.5);MARA=null}}
+let FINAL=null;
+function useFinal(){const p=player,a=10*Math.PI/180;p.yaw+=a;camYaw+=a;
+ const g=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),new THREE.MeshBasicMaterial({color:0x48cae4,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide,fog:false}));scene.add(g);
+ FINAL={T:0,m:g,done:false};ring(p.pos,8,0x48cae4,.6);SFX.awaken();showCenter('🌌 FINAL RIDE',2)}
+function updateFinal(dt){if(!FINAL)return;const F=FINAL,p=player;F.T+=dt;F.m.position.copy(p.center());F.m.scale.setScalar(.5+Math.min(1,F.T/.8)*40);
+ if(!F.done&&F.T>=.8){F.done=true;let n=0;for(const t of G.fighters){if(t===p||t.dead)continue;t.invulnT=0;t.shieldT=0;kill(t,p,'🌌');n++}showCenter('🌌 '+n+' BOT BỊ HẠ',2)}
+ F.m.material.opacity=.28*Math.max(0,1-Math.max(0,F.T-1.4)/.8);
+ if(F.T>=2.3){scene.remove(F.m);FINAL=null}}
 const charOpen=()=>!$('#charSel').classList.contains('hide');
 function updateCharBtn(){const C=CHARS[CFG.char]||CHARS.custom;$('#charBtn').textContent=`👤 ${C.icon} ${C.name}${isTouch?'':' (C)'}`;$('#charBtn').classList.toggle('hide',!['play','lobby','charsel'].includes(G.state))}
 function buildCharSel(){const g=$('#charGrid');g.innerHTML='';const n=totalKills();
@@ -2441,7 +2465,7 @@ function playStep(dt){
   const pin=playerInput();
   updateCamera(dt);updateAim();
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
-  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
+  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateSeals(dt);updateMarathon(dt);updateFinal(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
   G.shake=Math.max(0,G.shake-dt*1.8);
   updateCamera(0);updateHud(dt);
