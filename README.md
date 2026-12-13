@@ -26,7 +26,6 @@ Mỗi trận có **100 bot**, nhà cửa mọc khắp bản đồ. Bot được 
 - Hoạt cảnh Thức Tỉnh riêng: **The Eternal Lord** cầm kiếm chạy quanh map chém hạ hết bot rồi bom nguyên tử dội xuống chỗ bot (trừ ngay nửa máu lúc bấm G)
 - Combo đòn đánh: đòn cuối mỗi combo hất văng đối thủ và **phá thế đỡ**
 - Đánh trúng sẽ nạp thanh **Thức Tỉnh**. Khi đầy, bấm **G** (có hoạt cảnh thức tỉnh: cột sáng, sóng xung kích, nổ tung): sát thương ×2, chạy nhanh hơn, hồi chiêu nhanh gấp đôi trong **1 tiếng** (bot không thức tỉnh được)
-- Bấm **E** (hoặc nút 😀): menu **Chiêu & emote**, miễn phí: **1 · Flip** (nhảy backflip), **2 · Eternal Seal** (nhốt bot đang gục gần bạn trong Vùng Ngục Tàng rồi hạ 1000 bot gần nhất), **3 · The Marathons** (cầm kiếm lao về spawn, hạ tối đa 13 bot trên đường), **4 · Final Ride** (xoay 10° và hạ mọi bot trong bán kính 40 m). Bot thỉnh thoảng cũng nhảy backflip.
 - Bấm **Z**: **Thiên Phạt** — hoạt cảnh toàn màn hình: cận mặt bot gần tâm ngắm nhất, bạn hiện ra sau lưng nó, bot quay lại nhìn một lúc, bạn chém một nhát hất nó bay lên trời, bạn cầm kiếm chém liên hoàn rồi bot tan biến
 - Bấm **P**: **Địa Sát** — bạn dịch chuyển loạn xạ, chui xuống đất, trồi lên ngay dưới bot và chém bay đầu nó
 - Bấm **J**: **TON 618** — bot gần nhất bị thổi bay lên vũ trụ (toàn màn hình) rồi rơi vào hố đen TON 618
