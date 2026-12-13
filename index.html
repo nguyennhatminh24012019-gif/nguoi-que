@@ -74,15 +74,6 @@ input[type=range]{flex:1;accent-color:#ffd166}
 #charSel .cbox{background:linear-gradient(160deg,#14121f,#241a3a);border:3px solid #ffd166;border-radius:18px;padding:16px 18px;width:min(1000px,95vw);max-height:92vh;overflow:auto}
 #charSel h2{margin:0 0 4px;text-align:center;color:#ffd166;font-size:34px;text-shadow:2px 2px 0 #000}
 #charSel .sub{text-align:center;color:#ccc;font-size:14px;margin-bottom:10px}
-#emoteBtn{position:fixed;left:14px;top:52px;z-index:15;font:800 15px 'Baloo 2';padding:3px 12px;border-radius:12px;border:2px solid #ffd166;background:#1b1830dd;color:#fff;cursor:pointer;box-shadow:0 3px 0 #000a}
-#emoteBtn:hover{background:#3b3460}
-#emoteMenu{position:fixed;inset:0;z-index:25;background:#000b;display:flex;align-items:center;justify-content:center}
-#emoteMenu.hide{display:none}
-#emoteMenu .emBox{background:linear-gradient(160deg,#14121f,#241a3a);border:3px solid #ffd166;border-radius:18px;padding:16px 22px;display:flex;flex-direction:column;gap:10px;min-width:260px;text-align:center}
-#emoteMenu h3{margin:0;color:#ffd166}
-#emoteMenu button{font:800 18px 'Baloo 2';padding:8px 12px;border-radius:12px;border:2px solid #ffd166;background:#1b1830;color:#fff;cursor:pointer}
-#emoteMenu button:hover{background:#3b3460}
-#emoteMenu p{margin:4px 0 0;color:#aaa;font-size:13px}
 #charGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:10px}
 .ch{background:#1b1830;border:3px solid #3b3460;border-radius:14px;padding:10px;cursor:pointer;transition:.12s;position:relative}
 .ch:hover{transform:translateY(-2px)}.ch.on{border-color:#ffd166;box-shadow:0 0 14px #ffd16688}
@@ -124,7 +115,7 @@ input[type=range]{flex:1;accent-color:#ffd166}
 .tbtn.dn{background:#ffd16699}
 #cine{position:fixed;inset:0;pointer-events:none;display:none;z-index:4}
 body.cine #cine{display:block}
-body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn,body.cine #emoteBtn{visibility:hidden}
+body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn{visibility:hidden}
 #cineCv{position:absolute;inset:0;width:100%;height:100%}
 #cine .lb{position:absolute;left:0;right:0;height:10vh;background:#000}#cine .lb.t{top:0}#cine .lb.b{bottom:0}
 #cineFlash{position:absolute;inset:0;background:#fff;opacity:0}
@@ -132,7 +123,6 @@ body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn,body.cine #em
 .touch #skills{bottom:auto;top:46px;transform:translateX(-50%) scale(.62);transform-origin:top center}
 .touch #weap{right:auto;left:16px;bottom:auto;top:90px}
 .touch #charBtn{font-size:13px;padding:2px 10px}
-.touch #emoteBtn{font-size:13px;padding:2px 10px}
 .touch #weap .ic{font-size:28px}.touch #weap .nm{font-size:16px}
 .touch #kd small{display:none}
 .touch #feed{right:auto;left:50%;transform:translateX(-50%);top:96px;align-items:center}
@@ -172,8 +162,6 @@ body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn,body.cine #em
 <div id="tags"></div>
 <div id="cine"><canvas id="cineCv"></canvas><div class="lb t"></div><div class="lb b"></div><div id="cineFlash"></div></div>
 <button id="charBtn">👤 Nhân vật</button>
-<button id="emoteBtn">😀 Emote (E)</button>
-<div id="emoteMenu" class="hide"><div class="emBox"><h3>⚡ Chiêu &amp; emote</h3><button data-e="flip" data-label="1 · 🤸 Flip">1 · 🤸 Flip</button><button data-e="seal" data-label="2 · 🔲 Eternal Seal">2 · 🔲 Eternal Seal</button><button data-e="marathon" data-label="3 · 🏃 The Marathons">3 · 🏃 The Marathons</button><button data-e="final" data-label="4 · 🌌 Final Ride">4 · 🌌 Final Ride</button>
 <p>Bấm E hoặc Esc để đóng. Mở khoá bằng số lần hạ gục tích luỹ.</p></div></div>
 <div id="charSel" class="hide"><div class="cbox"><h2>CHỌN NHÂN VẬT</h2><div class="sub" id="charSub"></div><div id="charGrid"></div><button id="charClose">Đóng (C)</button></div></div>
 <div id="flash"></div><div id="vign"></div>
@@ -2216,8 +2204,6 @@ const keys={},once={};let mouseL=false,mouseR=false;
 let camYaw=0,camPitch=.25,camDist=7.5,locked=false;
 const input={mx:0,mz:0};
 addEventListener('keydown',e=>{if(e.target===$('#nameIn'))return;
- if(emoteOpen){if(e.code==='KeyE'||e.code==='Escape'){e.preventDefault();closeEmote();return}const n=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(n>=0){e.preventDefault();pickEmote(EMOTES[n]);return}return}
- if(e.code==='KeyE'&&G.state==='play'&&!charOpen()){e.preventDefault();openEmote();return}
  if((e.code==='KeyC'||(e.code==='Escape'&&charOpen()))&&['play','lobby','charsel'].includes(G.state)){e.preventDefault();charOpen()?closeChar():openChar();return}if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(!keys[e.code])once[e.code]=true;keys[e.code]=true;audioInit()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 const press=c=>{if(once[c]){once[c]=false;return true}return false};
@@ -2226,7 +2212,7 @@ addEventListener('mouseup',e=>{if(e.button===0)mouseL=false;if(e.button===2)mous
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!locked)return;camYaw-=e.movementX*.0024;camPitch=clamp(camPitch+e.movementY*.0022,-.9,1.25)});
 addEventListener('wheel',e=>{if(G.state==='play')camDist=clamp(camDist+Math.sign(e.deltaY)*.8,3,14)},{passive:true});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&G.state==='play'&&!isTouch&&!charOpen()&&!emoteOpen)setPause(true)});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&G.state==='play'&&!isTouch&&!charOpen())setPause(true)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseL=mouseR=false});
 const T={mx:0,mz:0,m1:false,block:false};
 function playerInput(){
@@ -2351,45 +2337,6 @@ function toLobby(){
 }
 // ---------------- CHỌN NHÂN VẬT
 function applyChar(f,k){f.char=k;f.powers=(k==='custom'?CFG.powers:f.awakenT>0&&CHARS[k].awk?CHARS[k].awk:CHARS[k].moves).slice();f.cds={};for(const p of f.powers)f.cds[p]=0;f.stormT=0}
-const EMOTES=['flip','seal','marathon','final'],EMOTE_NEED={flip:0,seal:0,marathon:0,final:0};let emoteOpen=false;
-function refreshEmoteMenu(){document.querySelectorAll('#emoteMenu [data-e]').forEach(b=>{const id=b.dataset.e,ok=totalKills()>=EMOTE_NEED[id];b.disabled=!ok;b.textContent=ok?b.dataset.label:b.dataset.label+'  🔒 '+EMOTE_NEED[id]+' kills'})}
-function openEmote(){if(G.state!=='play')return;refreshEmoteMenu();emoteOpen=true;$('#emoteMenu').classList.remove('hide');mouseL=mouseR=false;if(document.pointerLockElement)document.exitPointerLock()}
-function closeEmote(){if(!emoteOpen)return;emoteOpen=false;$('#emoteMenu').classList.add('hide');if(G.state==='play'&&!isTouch)lockPtr()}
-function pickEmote(id){if(totalKills()<EMOTE_NEED[id]){showCenter('🔒 Cần '+EMOTE_NEED[id]+' lần hạ gục',1.5);return}closeEmote();if(!player||player.dead||G.state!=='play')return;({flip:useFlip,seal:useSeal,marathon:useMarathon,final:useFinal})[id]()}
-$('#emoteBtn').onclick=()=>{if(emoteOpen)closeEmote();else openEmote()};
-document.querySelectorAll('#emoteMenu [data-e]').forEach(b=>b.onclick=()=>pickEmote(b.dataset.e));
-$('#emoteMenu').onclick=e=>{if(e.target.id==='emoteMenu')closeEmote()};
-// ---- chiêu mở khoá bằng số lần hạ gục
-function useFlip(){const p=player;if(!p.onGround)return;p.vel.y=12.5;p.onGround=false;p.flipT=0;p.model.root.rotation.order='YXZ';SFX.jump();showCenter('🤸 BACKFLIP',.8)}
-let SEALS=[];
-function useSeal(){const p=player;let best=null,bd=9;for(const t of G.fighters){if(t===p||t.dead)continue;const d=t.pos.distanceTo(p.pos);if(d<bd&&(t.state==='down'||t.frozenT>0)){bd=d;best=t}}
- if(!best){showCenter('Cần một bot đang gục ở gần',1.5);return}
- const m=new THREE.Mesh(new THREE.BoxGeometry(3.2,3.2,3.2),new THREE.MeshBasicMaterial({color:0x3b0a6b,transparent:true,opacity:.35,depthWrite:false,fog:false}));
- m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0xb44dff})));scene.add(m);
- SEALS.push({t:best,m,T:0,pos:best.pos.clone()});best.invulnT=0;best.shieldT=0;ring(best.pos,4,0xb44dff,.5);SFX.zap();
- showCenter('🔲 VÙNG NGỤC TÀNG<small>'+best.name+' đã bị phong ấn!</small>',2.5)}
-function updateSeals(dt){for(let i=SEALS.length-1;i>=0;i--){const S=SEALS[i],t=S.t;S.T+=dt;S.m.position.set(S.pos.x,S.pos.y+1.6,S.pos.z);S.m.rotation.y+=dt*.6;
- if(t.dead){scene.remove(S.m);SEALS.splice(i,1);continue}
- finPlace(t,S.pos.x,S.pos.y,S.pos.z);
- if(S.T>=4){scene.remove(S.m);SEALS.splice(i,1);t.invulnT=0;t.shieldT=0;ring(t.pos,5,0xb44dff,.5);kill(t,player,'🔲');killNearestBots(1000,player,'🔲',player.pos.x,player.pos.z)}}}
-let MARA=null;
-function useMarathon(){const p=player,goals=[new V3(44,0,-44),new V3(-44,0,44)];const g=goals.sort((a,b)=>a.distanceTo(p.pos)-b.distanceTo(p.pos))[0];
- const d=new V3(g.x-p.pos.x,0,g.z-p.pos.z).normalize();MARA={T:0,n:0,d,g,w:p.weapon};setWeapon(p,'sword');p.state='dash';p.stateT=4;p.invulnT=Math.max(p.invulnT,4);
- showCenter('🏃 THE MARATHONS<small>3000 km/h · chạy về spawn</small>',1.6);SFX.dash()}
-function updateMarathon(dt){if(!MARA)return;const M=MARA,p=player;if(!p||p.dead){MARA=null;return}M.T+=dt;const sp=60;
- const ox=p.pos.x,oz=p.pos.z;p.pos.x+=M.d.x*sp*dt;p.pos.z+=M.d.z*sp*dt;if(blockedAt(p.pos.x,p.pos.z,p.pos.y)){p.pos.x=ox;p.pos.z=oz;M.T=99}
- p.vel.set(0,0,0);p.yaw=Math.atan2(M.d.x,M.d.z);p.grabPose='run';p.model.root.position.copy(p.pos);
- for(const t of G.fighters){if(t===p||t.dead||M.n>=13)continue;if(t.pos.distanceTo(p.pos)<2.6){M.n++;t.invulnT=0;t.shieldT=0;kill(t,p,'🗡️')}}
- const done=p.pos.distanceTo(M.g)<6||M.T>=4||M.n>=13||M.T>=99;
- if(done){setWeapon(p,M.w);p.grabPose=null;p.state='free';p.stateT=0;if(M.n>0)showCenter('CLUTCH! '+M.n+' BOT',1.5);MARA=null}}
-let FINAL=null;
-function useFinal(){const p=player,a=10*Math.PI/180;p.yaw+=a;camYaw+=a;
- const g=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),new THREE.MeshBasicMaterial({color:0x48cae4,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide,fog:false}));scene.add(g);
- FINAL={T:0,m:g,done:false};ring(p.pos,8,0x48cae4,.6);SFX.awaken();showCenter('🌌 FINAL RIDE',2)}
-function updateFinal(dt){if(!FINAL)return;const F=FINAL,p=player;F.T+=dt;F.m.position.copy(p.center());F.m.scale.setScalar(.5+Math.min(1,F.T/.8)*40);
- if(!F.done&&F.T>=.8){F.done=true;let n=0;n=killNearestBots(Infinity,p,'🌌',p.pos.x,p.pos.z,40);showCenter('🌌 '+n+' BOT BỊ HẠ',2)}
- F.m.material.opacity=.28*Math.max(0,1-Math.max(0,F.T-1.4)/.8);
- if(F.T>=2.3){scene.remove(F.m);FINAL=null}}
 const charOpen=()=>!$('#charSel').classList.contains('hide');
 function updateCharBtn(){const C=CHARS[CFG.char]||CHARS.custom;$('#charBtn').textContent=`👤 ${C.icon} ${C.name}${isTouch?'':' (C)'}`;$('#charBtn').classList.toggle('hide',!['play','lobby','charsel'].includes(G.state))}
 function buildCharSel(){const g=$('#charGrid');g.innerHTML='';const n=totalKills();
@@ -2468,7 +2415,7 @@ function playStep(dt){
   updateCamera(dt);updateAim();
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
   for(const f of G.fighters){if(!f.isPlayer&&!f.dead&&f.onGround&&f.state==='free'&&f.flipT==null&&Math.random()<dt*.03){f.vel.y=12.5;f.onGround=false;f.flipT=0;f.model.root.rotation.order='YXZ'}}
-  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateSeals(dt);updateMarathon(dt);updateFinal(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
+  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
   G.shake=Math.max(0,G.shake-dt*1.8);
   updateCamera(0);updateHud(dt);
