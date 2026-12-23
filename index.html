@@ -257,7 +257,15 @@ const POWERS={
  kj_ruin:{ch:1,name:'Collateral Ruin',icon:'🔨',cd:10,desc:'Đập đất diện rộng không thể đỡ, tăng giáp khi ra đòn'},
  kj_storm:{ch:1,name:'Spiraling Storm',icon:'🛡️',cd:12,desc:'Thế phản công: bị đánh thì xoay hất văng kẻ địch và tăng giáp'},
  kj_bomb:{ch:1,name:'Stoic Bomb',icon:'💣',cd:30,desc:'Nổ cực mạnh: bot ở gần chết ngay, ở xa hơn mất máu'},
- kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Thoại, đấm liên hoàn trong ống xoáy đỏ, vỡ 4 lớp, hạ 1000 bot gần nhất'},
+ cm_doom:{ch:1,name:'Doom Dive',icon:'☄️',cd:6,desc:'Lao tới tối đa 3 cú nối; cú 3 đập xuống khi đang lơ lửng sau cú 2'},
+cm_crowd:{ch:1,name:'Crowd Buster',icon:'🚀',cd:10,desc:'Lao xa theo đường thẳng, đụng ai thì hất văng; hạ gục thì lao xa thêm'},
+cm_heel:{ch:1,name:'Hammer Heel',icon:'🔨',cd:12,desc:'Nhảy rồi đập gót xuống; trúng thì Crowd Buster sẵn sàng. Giữ Space khi bấm: ném người khác vào mục tiêu'},
+cm_cloth:{ch:1,name:'Binding Cloth',icon:'🧣',cd:14,desc:'Vải quấn quanh người, quật nhiều mục tiêu quanh bạn'},
+cm_mark:{ch:1,name:"Hunter's Mark",icon:'🎯',cd:10,desc:'Đấm đánh dấu bot gần nhất (15 giây)'},
+cm_fajin:{ch:1,name:'Great Fajin',icon:'💨',cd:8,desc:'Lao thức tỉnh tầm xa, đụng ai thì đánh'},
+cm_god:{ch:1,name:'God Slayer',icon:'⚡',cd:20,desc:'Đánh bot đang bị Hunter\'s Mark ở gần: 43% máu tối đa'},
+cm_sky:{ch:1,name:'Sky Ripping Fist',icon:'✊',cd:17,desc:'Đấm hạng nặng: 49.7% máu tối đa'},
+kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Thoại, đấm liên hoàn trong ống xoáy đỏ, vỡ 4 lớp, hạ 1000 bot gần nhất'},
  kj_seasons:{ch:1,name:'Five Seasons',icon:'💠',cd:12,desc:'Không gian vỡ như kính, nổ năng lượng diện rộng'},
  kj_dropkick:{ch:1,name:'20-20-20 Dropkick',icon:'🦵',cd:6,desc:'Lao tới đá móc, kết liễu 1 mục tiêu'},
  dark_meteor:{ch:1,name:'Bom Thiên Thạch',icon:'☢️',cd:30,desc:'10 quả bom nguyên tử rơi xuống trong 10 giây'},
@@ -271,6 +279,7 @@ const CHARS={
  wild:{name:'Wild Spoken',icon:'🟢',desc:'Siêu năng lực tâm linh, điều khiển đá',moves:['ws_rock','ws_crush','ws_storm','ws_meteor']},
  eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']},
  kj:{name:'KJ',icon:'💢',desc:'4 chiêu võ thường; thức tỉnh (G) đổi sang 4 tuyệt chiêu',moves:['kj_ravage','kj_sweep','kj_ruin','kj_storm'],awk:['kj_bomb','kj_flex','kj_seasons','kj_dropkick'],unlock:100},
+ cosmic:{name:'Cosmic Monster Form',icon:'👾',desc:'Dạng quái vật vũ trụ: 4 chiêu thường (Doom Dive, Crowd Buster, Hammer Heel, Binding Cloth); thức tỉnh (G) đổi sang Hunter\'s Mark, Great Fajin, God Slayer, Sky Ripping Fist',moves:['cm_doom','cm_crowd','cm_heel','cm_cloth'],awk:['cm_mark','cm_fajin','cm_god','cm_sky']},
  dark:{name:'The Eternal Lord',icon:'👑',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_grab'],unlock:2}
 };
 const CKEYS=Object.keys(CHARS);
@@ -941,6 +950,14 @@ function usePower(f,key){
    for(let k=0;k<7;k++)later(.35+k*.5,()=>{if(f.dead)return;ring(f.pos,9,0x9d4edd,.35);for(const t of G.fighters){if(t===f||t.dead||t.pos.distanceTo(f.pos)>9.5)continue;const c=t.center(),r=new V3(rand(-1,1),rand(-.5,.5),rand(-1,1)).normalize().multiplyScalar(1.4);beam(c.clone().add(r),c.clone().sub(r),0xe0aaff,.2,.1)}
     aoe(f,f.center(),9.5,k===6?14:6,k===6?16:2,k===6?9:2,k===6,'🌑',[f],{unblockable:true,color:0x9d4edd})});break}
   // ================= KJ
+  case'cm_doom':castDoom(f);break;
+  case'cm_crowd':{if(!startDash(f,34,22,1.4,'🚀',.5)){f.cds[key]=0;return false}break}
+  case'cm_heel':castHeel(f);break;
+  case'cm_cloth':castCloth(f);break;
+  case'cm_mark':{const t=pickTarget(f,6);if(!t){noTarget(f);return false}markTarget(f,t);break}
+  case'cm_fajin':{if(!startDash(f,26,20,.6,'💨',0)){f.cds[key]=0;return false}break}
+  case'cm_god':{const t=pickTarget(f,4);if(!t||t.markedBy!==f){f.cds[key]=0;if(f.isPlayer)floatText(f,'Cần Hunter\'s Mark trước','#bbb',16);return false}godSlayer(f,t);break}
+  case'cm_sky':{const t=pickTarget(f,5);if(!t){noTarget(f);return false}skyFist(f,t);break}
   case'kj_ravage':{const t=pickTarget(f,14);if(!t){noTarget(f);return false}kjRavage(f,t);break}
   case'kj_sweep':kjSweep(f);break;
   case'kj_ruin':kjRuin(f);break;
@@ -2373,6 +2390,30 @@ $('#psNew').onclick=()=>$('#psForm').classList.toggle('hide');
 $('#psOk').onclick=()=>{const name=($('#psName').value||'').trim();if(!name)return;const L=psLoad();L.push({name,afk:!!CFG.afk,diff:CFG.diff});localStorage.setItem(PS_KEY,JSON.stringify(L));$('#psName').value='';$('#psForm').classList.add('hide');renderPS()};
 $('#psName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#psOk').click()});
 $('#psMenu').onclick=e=>{if(e.target.id==='psMenu')closePS()};
+// ================= COSMIC MONSTER FORM
+function castDoom(f){const fw=f.fwd();if(G.time<(f.doomExp||0)&&f.doomStage<3)f.doomStage++;else f.doomStage=1;f.doomExp=G.time+.9;const st=f.doomStage;
+ const sp=st===1?16:st===2?10:8;f.vel.set(fw.x*sp,st===1?5:st===2?9:-18,fw.z*sp);f.onGround=false;f.slamming=st===3;f.grabPose='kick';f.state='free';SFX.dash();
+ if(st===3)f.doomExp=0;
+ later(st===3?.4:.18,()=>{if(f.dead)return;const d=f.fwd();for(const t of G.fighters){if(t===f||t.dead)continue;const dx=t.pos.x-f.pos.x,dz=t.pos.z-f.pos.z,dl=Math.hypot(dx,dz);if(dl>3.2||(dl>.2&&(dx*d.x+dz*d.z)/dl<.3))continue;
+  const dmg=st===1?14:st===2?18:30,kb=st===3?new V3(0,-4,0):d.clone().multiplyScalar(st===1?8:6).setY(st===1?3:10);damage(t,f,dmg,{kb,heavy:st>=2,unblockable:st===3,icon:'☄️',color:0x9be7ff});}
+  if(st===3){ring(f.pos,4,0x9be7ff,.4);G.shake=Math.max(G.shake,.7);SFX.boom(0)}})}
+function startDash(f,spd,dmg,time,icon,extend){if(f.dashT>0&&!f.isPlayer)return false;f.dashT=time;f.dashSpd=spd;f.dashDmg=dmg;f.dashIcon=icon;f.dashExt=extend;f.dashHit=new Set();f.state='dash';f.stateT=time;SFX.dash();return true}
+function castHeel(f){f.vel.y=14;f.onGround=false;f.heelT=.6;f.heelAlt=!!(f.isPlayer&&keys.Space);f.grabPose='kick';SFX.jump()}
+function heelLand(f){const t=G.fighters.filter(o=>o!==f&&!o.dead&&o.pos.distanceTo(f.pos)<5).sort((a,b)=>a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos))[0];if(!t)return;
+ if(f.heelAlt){const o=G.fighters.filter(q=>q!==f&&q!==t&&!q.dead&&q.pos.distanceTo(f.pos)<12).sort((a,b)=>a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos))[0];if(o){o.pos.copy(t.pos).add(new V3(0,1.2,0));o.vel.set(0,0,0);damage(o,f,8,{icon:'🔨',unblockable:true})}}
+ ring(t.pos,3,0xffd166,.4);burst(t.center(),18,0xffffff,8,.2,.4,0);SFX.heavy(0);damage(t,f,28,{kb:new V3(0,4,0),heavy:true,unblockable:true,icon:'🔨',color:0xffd166});
+ f.cds['cm_crowd']=0;f.grabPose=null}
+function castCloth(f){for(let k=0;k<6;k++)later(k*.16,()=>{if(f.dead)return;ring(f.pos,6,0xc77dff,.3);for(const t of G.fighters){if(t===f||t.dead)continue;const d=new V3(t.pos.x-f.pos.x,0,t.pos.z-f.pos.z),dl=d.length();if(dl>6.5)continue;damage(t,f,9,{kb:(dl>.1?d.normalize():new V3(0,0,1)).multiplyScalar(5).setY(3),unblockable:true,icon:'🧣',color:0xc77dff})}})}
+function markTarget(f,t){t.markedBy=f;t.markT=15;ring(t.pos,2,0xff3b3b,.6);damage(t,f,15,{icon:'🎯',color:0xff3b3b})}
+function godSlayer(f,t){t.markedBy=null;t.markT=0;flash(.8);G.shake=Math.max(G.shake,1);burst(t.center(),40,0xffffff,16,.25,.6,0);SFX.boom(0);showCenter('GOD SLAYER<small>43% máu</small>',2);damage(t,f,Math.round(.43*t.maxHp),{unblockable:true,heavy:true,icon:'⚡',color:0xffffff})}
+function skyFist(f,t){flash(.6);G.shake=Math.max(G.shake,1);SFX.heavy(0);showCenter('SKY RIPPING FIST<small>49.7% máu</small>',2);damage(t,f,Math.round(.497*t.maxHp),{unblockable:true,heavy:true,icon:'✊',color:0xffd166})}
+function updateCosmic(dt){for(const f of G.fighters){
+ if(f.markT>0){f.markT-=dt;if(f.markT<=0)f.markedBy=null}
+ if(f.heelT>0){f.heelT-=dt;if(f.heelT<=0){f.heelT=0;heelLand(f)}}
+ if(f.dashT>0&&!f.dead){f.dashT-=dt;const d=f.fwd(),ox=f.pos.x,oz=f.pos.z;f.pos.x+=d.x*f.dashSpd*dt;f.pos.z+=d.z*f.dashSpd*dt;if(blockedAt(f.pos.x,f.pos.z,f.pos.y)){f.pos.x=ox;f.pos.z=oz;f.dashT=0}
+  f.vel.set(0,0,0);f.model.root.position.copy(f.pos);
+  for(const t of G.fighters){if(t===f||t.dead||f.dashHit.has(t))continue;if(t.pos.distanceTo(f.pos)<2.6){f.dashHit.add(t);const was=t.dead;damage(t,f,f.dashDmg,{kb:d.clone().multiplyScalar(30).setY(8),heavy:true,unblockable:true,icon:f.dashIcon,color:0xffd166});if(!was&&t.dead&&f.dashExt)f.dashT+=f.dashExt}}
+  if(f.dashT<=0){f.dashT=0;f.state='free';f.stateT=0}}}}
 const charOpen=()=>!$('#charSel').classList.contains('hide');
 function updateCharBtn(){const C=CHARS[CFG.char]||CHARS.custom;$('#charBtn').textContent=`👤 ${C.icon} ${C.name}${isTouch?'':' (C)'}`;$('#charBtn').classList.toggle('hide',!['play','lobby','charsel'].includes(G.state))}
 function buildCharSel(){const g=$('#charGrid');g.innerHTML='';const n=totalKills();
@@ -2450,6 +2491,7 @@ function playStep(dt){
   const pin=playerInput();
   updateCamera(dt);updateAim();
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
+  updateCosmic(dt);
   for(const f of G.fighters){if(!f.isPlayer&&!f.dead&&f.onGround&&f.state==='free'&&f.flipT==null&&Math.random()<dt*.03){f.vel.y=12.5;f.onGround=false;f.flipT=0;f.model.root.rotation.order='YXZ'}}
   updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
