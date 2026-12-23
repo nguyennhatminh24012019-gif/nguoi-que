@@ -286,7 +286,7 @@ const DIFF={easy:{name:'Dễ',react:.85,block:.05,power:.1,dmg:.35,aim:.15},norm
 
 // lựa chọn lưu lại
 const BOT_COUNT=100;
-let PRIV=false; // true khi vào Private Server: chỉ có bạn và bot AFK
+let PRIV=false,AFK_SPAWN=null; // true khi vào Private Server: chỉ có bạn và bot AFK
 const CFG=Object.assign({name:'',color:'#3a86ff',weapon:'sword',powers:['fire','shield','blink','fireball'],bots:5,diff:'normal',char:'custom'},JSON.parse(localStorage.getItem('nqdt_cfg')||'{}'));
 if(!CHARS[CFG.char])CFG.char='custom';
 function saveCfg(){localStorage.setItem('nqdt_cfg',JSON.stringify(CFG))}
@@ -645,7 +645,7 @@ function spawnPoint(){
  return new V3(c.x+rand(-30,30),0,c.z+rand(-30,30));
 }
 function respawn(f){
- f.dead=false;f.hp=f.maxHp;f.awkAnim=0;f.state='free';f.vel.set(0,0,0);f.pos.copy(spawnPoint());f.invulnT=1.6;f.frozenT=0;f.fireT=0;f.stormT=0;f.shieldT=0;f.counterT=0;f.armorT=0;f.spinT=0;f.grabPose=null;if(!f.isPlayer)f.awakenT=0;f.slamming=false;f.model.root.visible=true;f.model.root.scale.setScalar(1);f.model.ice.visible=false;
+ f.dead=false;f.hp=f.maxHp;f.awkAnim=0;f.state='free';f.vel.set(0,0,0);f.pos.copy(f.afk&&AFK_SPAWN?new V3(AFK_SPAWN.x+3,groundAt(AFK_SPAWN.x+3,AFK_SPAWN.z,0),AFK_SPAWN.z):spawnPoint());f.invulnT=1.6;f.frozenT=0;f.fireT=0;f.stormT=0;f.shieldT=0;f.counterT=0;f.armorT=0;f.spinT=0;f.grabPose=null;if(!f.isPlayer)f.awakenT=0;f.slamming=false;f.model.root.visible=true;f.model.root.scale.setScalar(1);f.model.ice.visible=false;
  f.yaw=Math.atan2(-f.pos.x,-f.pos.z);if(f.isPlayer){camYaw=f.yaw;showCenter('')}
  if(WEAPONS[f.weapon].type==='gun'){f.ammo=WEAPONS.gun.ammo;f.reloadT=0}
  for(let i=0;i<20;i++)fx({pos:f.pos.clone().add(new V3(rand(-.8,.8),rand(0,2.2),rand(-.8,.8))),vel:new V3(0,rand(2,5),0),color:0xffffff,size:.15,life:.6,add:1});
@@ -2334,6 +2334,7 @@ function startGame(){
   const b=new Fighter({name:names[i%names.length]+(i<names.length?'':' '+(Math.floor(i/names.length)+1)),color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';b.maxHp=b.hp=1000;if(NM)b.ult=rand(0,60);G.fighters.push(b)}
  if(CFG.afk||PRIV){const a=new Fighter({name:'Bot AFK',color:'#ffffff',weapon:'fists',powers:[]});a.afk=true;a.char='custom';a.maxHp=a.hp=1000;G.fighters.push(a)}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
+ if(CFG.afk||PRIV){AFK_SPAWN=player.pos.clone();const a=G.fighters.find(f=>f.afk);if(a)a.pos.set(AFK_SPAWN.x+3,groundAt(AFK_SPAWN.x+3,AFK_SPAWN.z,0),AFK_SPAWN.z)}
  camYaw=player.yaw;camPitch=.25;
  if(SIGN)SIGN.t=0;if(player.char==='kj')kjSign();
  $('#lobby').classList.add('hide');$('#hud').classList.remove('hide');updateCharBtn();if(isTouch)$('#touch').classList.remove('hide');
