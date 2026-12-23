@@ -286,6 +286,7 @@ const DIFF={easy:{name:'Dễ',react:.85,block:.05,power:.1,dmg:.35,aim:.15},norm
 
 // lựa chọn lưu lại
 const BOT_COUNT=100;
+let PRIV=false; // true khi vào Private Server: chỉ có bạn và bot AFK
 const CFG=Object.assign({name:'',color:'#3a86ff',weapon:'sword',powers:['fire','shield','blink','fireball'],bots:5,diff:'normal',char:'custom'},JSON.parse(localStorage.getItem('nqdt_cfg')||'{}'));
 if(!CHARS[CFG.char])CFG.char='custom';
 function saveCfg(){localStorage.setItem('nqdt_cfg',JSON.stringify(CFG))}
@@ -2219,7 +2220,7 @@ let camYaw=0,camPitch=.25,camDist=7.5,locked=false;
 const input={mx:0,mz:0};
 addEventListener('keydown',e=>{if(e.target===$('#nameIn'))return;
  if(psOpen&&e.code==='Escape'){e.preventDefault();closePS();return}
- if(e.code==='KeyH'&&e.target.tagName!=='INPUT'&&(G.state==='lobby'||psOpen)){e.preventDefault();psOpen?closePS():openPS();return}
+ if(e.code==='KeyH'&&e.target.tagName!=='INPUT'&&(G.state==='lobby'||G.state==='play'||psOpen)){e.preventDefault();psOpen?closePS():openPS();return}
  if((e.code==='KeyC'||(e.code==='Escape'&&charOpen()))&&['play','lobby','charsel'].includes(G.state)){e.preventDefault();charOpen()?closeChar():openChar();return}if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(!keys[e.code])once[e.code]=true;keys[e.code]=true;audioInit()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 const press=c=>{if(once[c]){once[c]=false;return true}return false};
@@ -2228,7 +2229,7 @@ addEventListener('mouseup',e=>{if(e.button===0)mouseL=false;if(e.button===2)mous
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!locked)return;camYaw-=e.movementX*.0024;camPitch=clamp(camPitch+e.movementY*.0022,-.9,1.25)});
 addEventListener('wheel',e=>{if(G.state==='play')camDist=clamp(camDist+Math.sign(e.deltaY)*.8,3,14)},{passive:true});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&G.state==='play'&&!isTouch&&!charOpen())setPause(true)});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&G.state==='play'&&!isTouch&&!charOpen()&&!psOpen)setPause(true)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseL=mouseR=false});
 const T={mx:0,mz:0,m1:false,block:false};
 function playerInput(){
@@ -2329,9 +2330,9 @@ function startGame(){
  player=new Fighter({name,color:CFG.color,weapon:CFG.weapon,powers:CFG.powers,isPlayer:true});player.maxHp=player.hp=PLAYER_HP;applyChar(player,CFG.char);
  G.fighters=[player];
  const names=[...BOTNAMES].sort(()=>Math.random()-.5);
- for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const BC=NM?['wild','eclipse']:['wild','eclipse',null];const ck=BC[i%BC.length]; /* bot không bao giờ được The Eternal Lord hay KJ */ const pw=ck?(ck==='eclipse'?ECL_MOVES:CHARS[ck].moves):PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
+ for(let i=0;i<(PRIV?0:BOT_COUNT);i++){const NM=DIFF[CFG.diff].nm;const BC=NM?['wild','eclipse']:['wild','eclipse',null];const ck=BC[i%BC.length]; /* bot không bao giờ được The Eternal Lord hay KJ */ const pw=ck?(ck==='eclipse'?ECL_MOVES:CHARS[ck].moves):PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
   const b=new Fighter({name:names[i%names.length]+(i<names.length?'':' '+(Math.floor(i/names.length)+1)),color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';b.maxHp=b.hp=1000;if(NM)b.ult=rand(0,60);G.fighters.push(b)}
- if(CFG.afk){const a=new Fighter({name:'Bot AFK',color:'#ffffff',weapon:'fists',powers:[]});a.afk=true;a.char='custom';a.maxHp=a.hp=1000;G.fighters.push(a)}
+ if(CFG.afk||PRIV){const a=new Fighter({name:'Bot AFK',color:'#ffffff',weapon:'fists',powers:[]});a.afk=true;a.char='custom';a.maxHp=a.hp=1000;G.fighters.push(a)}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
  camYaw=player.yaw;camPitch=.25;
  if(SIGN)SIGN.t=0;if(player.char==='kj')kjSign();
@@ -2342,7 +2343,7 @@ function startGame(){
  G.state='play';showCenter(DIFF[G.diff].nm?'😈 ÁC MỘNG 😈<small>100 bot cực mạnh đang săn bạn</small>':'CHIẾN THÔI!<small>100 bot đang chờ bạn</small>',2.5);
  if(!isTouch)lockPtr();
 }
-function toLobby(){
+function toLobby(){PRIV=false;
  audioHold=false;if(AC&&AC.state==='suspended')AC.resume();
  for(const f of G.fighters)f.dispose();G.fighters=[];player=null;
  for(const p of G.projs)scene.remove(p.mesh);G.projs=[];for(const v of G.vortices)scene.remove(v.g);G.vortices=[];
@@ -2364,9 +2365,9 @@ function renderPS(){const L=psLoad(),box=$('#psList');box.innerHTML='';if(!L.len
   const go=document.createElement('button');go.textContent='▶ Vào';go.onclick=()=>joinPS(i);
   const del=document.createElement('button');del.textContent='🗑️';del.onclick=()=>{const A=psLoad();A.splice(i,1);localStorage.setItem(PS_KEY,JSON.stringify(A));renderPS()};
   row.append(info,go,del);box.appendChild(row)})}
-function openPS(){psOpen=true;renderPS();$('#psForm').classList.add('hide');$('#psMenu').classList.remove('hide')}
-function closePS(){psOpen=false;$('#psMenu').classList.add('hide')}
-function joinPS(i){const ps=psLoad()[i];if(!ps)return;CFG.afk=!!ps.afk;if(DIFF[ps.diff])CFG.diff=ps.diff;saveCfg();closePS();startGame()}
+function openPS(){psOpen=true;if(G.state==='play'){mouseL=mouseR=false;if(document.pointerLockElement)document.exitPointerLock()}renderPS();$('#psForm').classList.add('hide');$('#psMenu').classList.remove('hide')}
+function closePS(){if(!psOpen)return;psOpen=false;$('#psMenu').classList.add('hide');if(G.state==='play'&&!isTouch)lockPtr()}
+function joinPS(i){const ps=psLoad()[i];if(!ps)return;if(DIFF[ps.diff])CFG.diff=ps.diff;saveCfg();closePS();PRIV=true;startGame()}
 $('#psNew').onclick=()=>$('#psForm').classList.toggle('hide');
 $('#psOk').onclick=()=>{const name=($('#psName').value||'').trim();if(!name)return;const L=psLoad();L.push({name,afk:!!CFG.afk,diff:CFG.diff});localStorage.setItem(PS_KEY,JSON.stringify(L));$('#psName').value='';$('#psForm').classList.add('hide');renderPS()};
 $('#psName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#psOk').click()});
@@ -2389,7 +2390,7 @@ $('#charClose').onclick=closeChar;
 function setPause(on){audioHold=!!(on&&FIN&&FIN.type==='kflex');const S=window.speechSynthesis;
  if(audioHold){if(AC)AC.suspend();if(S)S.pause()}else{if(AC&&AC.state==='suspended')AC.resume();if(S)S.resume()}
  if(on){G.state='pause';$('#pause').classList.remove('hide');mouseL=mouseR=false}else{G.state='play';$('#pause').classList.add('hide');if(!isTouch)lockPtr()}updateCharBtn()}
-$('#go').onclick=startGame;
+$('#go').onclick=()=>{PRIV=false;startGame()};
 $('#resume').onclick=()=>setPause(false);
 $('#toLobby').onclick=toLobby;
 buildLobby();refreshPreview();musicSetup();
@@ -2437,7 +2438,7 @@ function loop(){
   camera.position.set(Math.sin(G.time*.15)*1.5,5.1,innerWidth<700?9:7.2);camera.lookAt(0,4.4,0);
   updateSpawnArea(preview?preview.pos:new V3(),dt);updateFx(dt);renderer.render(scene,camera);return;
  }
- if(G.state==='play')playStep(dt);
+ if(G.state==='play'&&!psOpen)playStep(dt);
  renderScene();
 }
 function killNearestBots(n,src,icon,ox,oz,maxD=Infinity){const list=G.fighters.filter(f=>!f.isPlayer&&!f.dead&&Math.hypot(f.pos.x-ox,f.pos.z-oz)<=maxD).sort((a,b)=>Math.hypot(a.pos.x-ox,a.pos.z-oz)-Math.hypot(b.pos.x-ox,b.pos.z-oz));
