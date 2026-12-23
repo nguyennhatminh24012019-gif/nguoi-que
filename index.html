@@ -141,6 +141,7 @@ body.cine #hud,body.cine #tags,body.cine #touch,body.cine #charBtn{visibility:hi
   <div class="sec"><label>Nhân vật (nút 👤 góc trái hoặc phím C)</label><div id="charInfo" class="hint" style="margin:0"></div></div>
   <div class="sec" id="powersSec"><label>Sức mạnh — chọn 4 <span id="pcount"></span></label><div class="grid" id="powers"></div></div>
   <div class="sec"><label>Đối thủ: luôn có 100 bot 🤖</label></div>
+  <div class="sec"><label>Phòng riêng (chỉ bot, không ai khác vào được)</label><div class="row" id="privRoom"></div></div>
   <div class="sec"><label>Độ khó</label><div class="row" id="diffs"></div></div>
   <div class="sec"><label>🎵 Nhạc cho chiêu ULW (chọn file của bạn, chỉ lưu trên máy này)</label><input type="file" id="musicIn" accept="audio/*"><div class="row" style="margin-top:6px">Phát từ giây <input type="number" id="musicAt" min="0" step="1" style="width:80px"><button type="button" id="musicClear">Bỏ file</button></div><div class="hint" id="musicName" style="margin:4px 0 0"></div></div>
   <div class="sec"><label>🗣️ Giọng KJ lúc tung ULW (file ghi âm đọc cả đoạn thoại)</label><input type="file" id="voiceIn" accept="audio/*"><div class="row" style="margin-top:6px"><button type="button" id="voiceClear">Bỏ file</button></div><div class="hint" id="voiceName" style="margin:4px 0 0"></div></div>
@@ -2161,7 +2162,7 @@ function botShelter(b,t,inp,dd,dt){
  if(!fighting&&!stay)b.yaw=Math.atan2(dx,dz)}
 function botInput(b,dt){
  const inp={mx:0,mz:0,m1:false,block:false,jump:false,dash:false,power:null,awaken:false,reload:false};
- if(b.dead||b.frozenT>0)return inp;
+ if(b.dead||b.frozenT>0||b.afk)return inp;
  const D=DIFFNOW(),ai=b.ai;
  ai.retarget-=dt;
  if(!b.target||b.target.dead||ai.retarget<=0){ai.retarget=rand(2.5,5);let best=null,bd=1e9;for(const o of G.fighters){if(o===b||o.dead)continue;let d=o.pos.distanceTo(b.pos)*rand(.75,1.25);if(o.isPlayer)d*=.75;if(d<bd){bd=d;best=o}}b.target=best}
@@ -2299,6 +2300,7 @@ function buildLobby(){
  $('#pcount').textContent=`(${CFG.powers.length}/4 — số trên thẻ là phím)`;
  $('#powersSec').classList.toggle('hide',CFG.char!=='custom');
  const C=CHARS[CFG.char]||CHARS.custom;$('#charInfo').innerHTML=CFG.char==='custom'?'🎨 <b>Tự Do</b>: dùng 4 sức mạnh bạn chọn bên dưới':`${C.icon} <b>${C.name}</b>: ${C.moves.map((k,i)=>(i+1)+'. '+POWERS[k].icon+' '+POWERS[k].name).join(' · ')}${C.awk?'<br>🔥 Thức tỉnh: '+C.awk.map((k,i)=>(i+1)+'. '+POWERS[k].icon+' '+POWERS[k].name).join(' · '):''}`;updateCharBtn();
+ const pr=$('#privRoom');pr.innerHTML='';const pd=document.createElement('div');pd.className='pill'+(CFG.afk?' on':'');pd.textContent=CFG.afk?'🎯 Bot AFK: BẬT':'🎯 Bot AFK: TẮT';pd.title='Một bot đứng yên, không đánh lại, để bạn luyện giết';pd.onclick=()=>{CFG.afk=!CFG.afk;saveCfg();buildLobby();SFX.click()};pr.appendChild(pd);
  const ds=$('#diffs');ds.innerHTML='';for(const k in DIFF){const d=document.createElement('div');d.className='pill'+(DIFF[k].nm?' nm':'')+(k===CFG.diff?' on':'');d.textContent=DIFF[k].name;d.onclick=()=>{CFG.diff=k;saveCfg();buildLobby();SFX.click()};ds.appendChild(d)}
 }
 function refreshPreview(){if(preview)preview.dispose();preview=new Fighter({name:'',color:CFG.color,weapon:CFG.weapon,powers:[]});preview.pos.set(0,3.4,0);preview.model.root.position.copy(preview.pos)}
@@ -2314,6 +2316,7 @@ function startGame(){
  const names=[...BOTNAMES].sort(()=>Math.random()-.5);
  for(let i=0;i<BOT_COUNT;i++){const NM=DIFF[CFG.diff].nm;const BC=NM?['wild','eclipse']:['wild','eclipse',null];const ck=BC[i%BC.length]; /* bot không bao giờ được The Eternal Lord hay KJ */ const pw=ck?(ck==='eclipse'?ECL_MOVES:CHARS[ck].moves):PKEYS.filter(k=>k!=='mountain'&&k!=='nuke').sort(()=>Math.random()-.5).slice(0,4);
   const b=new Fighter({name:names[i%names.length]+(i<names.length?'':' '+(Math.floor(i/names.length)+1)),color:pick(COLORS.filter(c=>c!==CFG.color)),weapon:pick(WKEYS),powers:pw});b.char=ck||'custom';b.maxHp=b.hp=1000;if(NM)b.ult=rand(0,60);G.fighters.push(b)}
+ if(CFG.afk){const a=new Fighter({name:'Bot AFK',color:'#ffffff',weapon:'fists',powers:[]});a.afk=true;a.char='custom';a.maxHp=a.hp=1000;G.fighters.push(a)}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
  camYaw=player.yaw;camPitch=.25;
  if(SIGN)SIGN.t=0;if(player.char==='kj')kjSign();
