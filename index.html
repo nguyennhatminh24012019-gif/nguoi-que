@@ -263,7 +263,7 @@ cm_heel:{ch:1,name:'Hammer Heel',icon:'🔨',cd:12,desc:'Đập gót xuống, kh
 cm_cloth:{ch:1,name:'Binding Cloth',icon:'🧣',cd:14,desc:'Vải nhắm mục tiêu: kéo đối thủ về điểm đó rồi quật về hướng ngắm, đôi khi văng xa'},
 cm_mark:{ch:1,name:"Hunter's Mark",icon:'🎯',cd:10,desc:'Đấm đánh dấu bot gần nhất (15 giây)'},
 cm_fajin:{ch:1,name:'Great Fajin',icon:'💨',cd:8,desc:'Lao thức tỉnh; giữ phím chiêu thì lao dài hơn để bắt kẻ đang chạy'},
-cm_god:{ch:1,name:'God Slayer',icon:'⚡',cd:20,desc:'Nhảy rồi đập xuống 2 lần tạo hố; đá bot đang bị Hunter\'s Mark 43% máu, rồi mở COSMIC FORM bằng G'},
+cm_god:{ch:1,name:'God Slayer',icon:'⚡',cd:20,desc:'Nhảy rồi đập xuống 2 lần tạo hố; đá bot đang bị Hunter\'s Mark 43% máu, rồi mở GAROU\'S MONSTER MODE bằng G'},
 cm_sky:{ch:1,name:'Sky Ripping Fist',icon:'✊',cd:17,desc:'Đấm 49.7% máu tối đa, rồi chuỗi đấm Rampage'},
 kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Thoại, đấm liên hoàn trong ống xoáy đỏ, vỡ 4 lớp, hạ 1000 bot gần nhất'},
  kj_seasons:{ch:1,name:'Five Seasons',icon:'💠',cd:12,desc:'Không gian vỡ như kính, nổ năng lượng diện rộng'},
@@ -2421,7 +2421,7 @@ function markTarget(f,t){t.markedBy=f;t.markT=15;ring(t.pos,2,0xff3b3b,.6);damag
 // Great Fajin: lao thức tỉnh; giữ phím chiêu thì lao dài hơn (startDash ở updateCosmic)
 function startDash(f,spd,dmg,time,icon,extend){if(f.dashT>0&&!f.isPlayer)return false;f.dashT=time;f.dashSpd=spd;f.dashDmg=dmg;f.dashIcon=icon;f.dashExt=extend;f.dashHit=new Set();f.state='dash';f.stateT=time;SFX.dash();return true}
 // God Slayer: miễn sát thương khi ra chiêu, nhảy rồi đập xuống 2 lần tạo hố, đá mục tiêu đang bị Hunter's Mark 43% máu
-function godSlayer(f){f.invulnT=Math.max(f.invulnT,2.2);f.vel.y=16;f.onGround=false;f.grabPose='wind';showCenter('⚡ GOD SLAYER',.9);SFX.dash();
+function godSlayer(f){f.invulnT=Math.max(f.invulnT,2.2);f.vel.y=16;f.onGround=false;f.grabPose='wind';showCenter('MY OWN TECHNIQUE',1.3);flash(.35);G.shake=Math.max(G.shake,.6);SFX.dash();
  for(const t of G.fighters){if(t===f||t.dead)continue;if(t.pos.distanceTo(f.pos)<7){t.armorT=0;t.shieldT=0}}
  later(.5,()=>{if(f.dead)return;f.vel.y=-30;f.slamming=true;f.grabPose='kick'});
  later(1.05,()=>{if(f.dead)return;f.vel.y=-30;f.slamming=true});
@@ -2429,7 +2429,7 @@ function godSlayer(f){f.invulnT=Math.max(f.invulnT,2.2);f.vel.y=16;f.onGround=fa
   const t=m||G.fighters.filter(o=>o!==f&&!o.dead&&o.pos.distanceTo(f.pos)<6).sort((a,b)=>a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos))[0];
   const rb=[0xff3b3b,0xffd166,0x52ff7a,0x48cae4,0xc77dff,0xff7ab8];
   if(t){const c=t.center();for(let k=0;k<rb.length*2;k++)fx({pos:c.clone(),vel:new V3(rand(-1,1),rand(.5,1.5),rand(-1,1)).normalize().multiplyScalar(rand(6,12)),color:rb[k%rb.length],size:.45,life:.7,add:1});
-   if(m){m.markedBy=null;m.markT=0;damage(m,f,Math.round(.43*m.maxHp),{unblockable:true,heavy:true,kb:new V3(0,18,0),icon:'⚡',color:0xffffff});f.cosmicReady=true;showCenter('"My own technique"<small>Bấm G để vào COSMIC FORM</small>',3)}
+   if(m){m.markedBy=null;m.markT=0;damage(m,f,Math.round(.43*m.maxHp),{unblockable:true,heavy:true,kb:new V3(0,18,0),icon:'⚡',color:0xffffff});f.cosmicReady=true;showCenter('G O D S L A Y E R<small>Bấm G: GAROU\'S MONSTER MODE</small>',3.5);flash(.8);G.shake=Math.max(G.shake,1.4);burst(f.center(),30,0xffffff,14,.25,.6,0)}
    else damage(t,f,25,{unblockable:true,heavy:true,kb:new V3(0,16,0),icon:'⚡',color:0xffffff})}
   flash(.5);G.shake=Math.max(G.shake,1);SFX.boom(0)})}
 // Sky Ripping Fist: 49.7% máu tối đa, rồi chuỗi đấm Rampage
@@ -2437,7 +2437,7 @@ function skyFist(f,t){flash(.6);G.shake=Math.max(G.shake,1);SFX.heavy(0);showCen
  damage(t,f,Math.round(.497*t.maxHp),{unblockable:true,heavy:true,icon:'✊',color:0xffd166});
  for(let k=0;k<8;k++)later(.25+k*.18,()=>{if(f.dead||t.dead)return;damage(t,f,5,{unblockable:true,icon:'✊',color:0xffd166});burst(t.center(),8,0xffd166,8,.15,.3,0)})}
 // Cosmic Form: mở bằng G sau khi God Slayer trúng mục tiêu đang bị đánh dấu; 30 giây, x2 sát thương, hồi chiêu ngay
-function cosmicForm(f){f.cosmicReady=false;f.cosmicT=30;for(const k in f.cds)f.cds[k]=0;flash(1);G.shake=Math.max(G.shake,1.2);SFX.awaken();showCenter('🌌 COSMIC FORM<small>30 giây · x2 sát thương · hồi chiêu ngay</small>',2.5)}
+function cosmicForm(f){f.cosmicReady=false;f.cosmicT=30;for(const k in f.cds)f.cds[k]=0;flash(1);G.shake=Math.max(G.shake,1.2);SFX.awaken();showCenter('🌌 GAROU\'S MONSTER MODE<small>30 giây · x2 sát thương · hồi chiêu ngay</small>',3)}
 function updateCosmic(dt){for(const f of G.fighters){
  if(f.markT>0){f.markT-=dt;if(f.markT<=0)f.markedBy=null}
  if(f.cosmicT>0)f.cosmicT-=dt;
