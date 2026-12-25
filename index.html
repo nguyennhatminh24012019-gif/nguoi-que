@@ -2549,12 +2549,12 @@ function oloBetray(f,t){const fw=f.fwd();t.frozenT=2.6;t.heldBy=null;t.state='fr
  later(2.2,()=>{if(f.dead||t.dead)return;showCenter('🔴 NHẤN NÚT ĐỎ!',1.2);flash(.4);SFX.zap();dropNuke(f,t,0)})}
 // Bóng đèn xanh đặt cạnh điểm spawn của người chơi
 function placeBulb(){if(G.bulb){scene.remove(G.bulb);G.bulb=null}
- const fw=player.fwd(),side=new V3(fw.z,0,-fw.x);const x=player.pos.x+side.x*2.2,z=player.pos.z+side.z*2.2;
+ const fw=player.fwd(),side=new V3(fw.z,0,-fw.x);const x=player.pos.x+side.x*1,z=player.pos.z+side.z*1;
  const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(.32,20,14),new THREE.MeshBasicMaterial({color:0x3aa0ff})));
  g.add(new THREE.PointLight(0x3aa0ff,2.2,9));
  G.bulbY=groundAt(x,z,player.pos.y)+1.1;g.position.set(x,G.bulbY,z);scene.add(g);G.bulb=g}
 function updateBulb(dt){if(!G.bulb||G.state!=='play'||FIN)return;G.bulb.position.y=G.bulbY+Math.sin(G.time*3)*.15;G.bulb.rotation.y+=dt*2;
- if(player&&!player.dead&&player.char!=='olo'&&G.bulb.position.distanceTo(player.pos)<2.4)startOlo(player)}
+ if(player&&!player.dead&&player.char!=='olo'&&Math.hypot(G.bulb.position.x-player.pos.x,G.bulb.position.z-player.pos.z)<.8)startOlo(player)}
 function startOlo(f){if(!startFin(f,G.bulb.position))return false;const F=FIN;F.type='olo';F.start=f.pos.clone();F.target=G.bulb.position.clone();F.fl=0;F.roll=0;f.model.weapon.visible=false;return true}
 // Hoạt cảnh: đi bộ, tay có lửa, bóng đèn bị hút vào người, rồi biến thành Olo
 function updateOloCine(dt){const F=FIN,f=F.f;F.T+=dt;
