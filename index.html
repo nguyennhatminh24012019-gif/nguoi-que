@@ -1213,7 +1213,7 @@ function endFin(){if(!FIN)return;const F=FIN,{f,t}=F;FIN=null;
  if(!f.dead&&f.state==='cast'){f.state='free';f.stateT=0}f.finReady=G.time+1.5}
 function finPlace(o,x,y,z){o.pos.set(x,y,z);o.vel.set(0,0,0);o.onGround=false;o.airPeak=y;o.slamming=false;o.model.root.position.copy(o.pos);o.model.root.rotation.y=o.yaw}
 function updateFin(dt){
- if(!FIN)return;if(FIN.type==='head'){updateHead(dt);return}if(FIN.type==='space'){updateSpace(dt);return}if(FIN.type==='quake'){updateQuake(dt);return}if(FIN.type==='kbomb'){updateSB(dt);return}if(FIN.type==='kflex'){updateKF(dt);return}if(FIN.type==='kja'){updateKJA(dt);return}if(FIN.type==='dk'){updateDK(dt);return}
+ if(!FIN)return;if(FIN.type==='dc'){updateDC(dt);return}if(FIN.type==='head'){updateHead(dt);return}if(FIN.type==='space'){updateSpace(dt);return}if(FIN.type==='quake'){updateQuake(dt);return}if(FIN.type==='kbomb'){updateSB(dt);return}if(FIN.type==='kflex'){updateKF(dt);return}if(FIN.type==='kja'){updateKJA(dt);return}if(FIN.type==='dk'){updateDK(dt);return}
  const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
  if(f.dead||(t.dead&&F.ph<4)){endFin();return}
  F.fl=Math.max(0,(F.fl||0)-dt*3);flashEl().style.opacity=F.fl;
@@ -1266,7 +1266,53 @@ function updateFin(dt){
   if(F.T>1.2)endFin()
  }
 }
-// ---------------- PHÍM P: ĐỊA SÁT (dịch chuyển loạn xạ, chui đất, trồi lên chém bay đầu)
+// ---------------- PHÍM Z: DEATH COUNTER (kiểu Saitama: bot liếc lại, một mắt đỏ rực, cú đấm khổng lồ)
+function startDC(f){
+ if(!startFin(f,f.aimPoint||f.pos))return false;
+ const F=FIN;F.type='dc';F.fl=0;F.roll=0;F.fists=[];F.hitDone=false;
+ flashEl().style.opacity=0;f.model.weapon.visible=false;
+ return true}
+function dcEye(T){const c=cineCv(),g=c.getContext('2d'),W=c.width,H=c.height;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.fillStyle='rgba(0,0,0,.94)';g.fillRect(0,0,W,H);
+ const o=Math.min(1,T/.55),cx=W/2,cy=H/2,ew=Math.max(.1,W*.2*o),eh=Math.max(.1,H*.075*o);
+ g.save();g.shadowColor='#ff1a1a';g.shadowBlur=60*o+10;
+ const gr=g.createRadialGradient(cx,cy,0,cx,cy,ew);gr.addColorStop(0,'#ffffff');gr.addColorStop(.35,'#ff3b3b');gr.addColorStop(1,'rgba(120,0,0,0)');
+ g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,ew,eh,0,0,Math.PI*2);g.fill();g.restore()}
+function updateDC(dt){
+ const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
+ if(f.dead||(t.dead&&F.ph<3)){endFin();return}
+ F.fl=Math.max(0,(F.fl||0)-dt*3);flashEl().style.opacity=F.fl;
+ const fw=new V3(Math.sin(F.yaw),0,Math.cos(F.yaw)),side=new V3(fw.z,0,-fw.x);
+ const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+ if(F.ph===0){ // bot liếc lại, nghiêng đầu 10 độ, thấy bạn sau lưng
+  if(!F.shownTitle){F.shownTitle=true;showCenter('💀 DEATH COUNTER',1.5)}
+  for(const o of G.fighters)o.model.root.visible=(o===t)||(o===f&&F.T<1.6);
+  const turn=ease((F.T-.5)/.6);
+  t.yaw=F.yaw+Math.PI*turn;finPlace(t,B.x,B.y,B.z);t.model.head.rotation.z=10*Math.PI/180*ease(F.T/1.2);
+  const mine=B.clone().addScaledVector(fw,-1.7).addScaledVector(side,.8);
+  f.yaw=Math.atan2(B.x-mine.x,B.z-mine.z);finPlace(f,mine.x,B.y,mine.z);
+  F.cam.copy(B).addScaledVector(fw,2.7-.4*ease(F.T/1.4)).addScaledVector(side,-.2).add(new V3(0,2,0));
+  F.look.copy(B).add(new V3(0,1.85,0));
+  if(F.T>=1.6){F.ph=1;F.T=0;tone(40,1.3,'sine',.15,.6)}
+ }else if(F.ph===1){ // cắt sang cận cảnh: một mắt đỏ phát sáng
+  for(const o of G.fighters)o.model.root.visible=false;
+  dcEye(F.T);
+  if(F.T>1.3){F.ph=2;F.T=0;cineCv().getContext('2d').clearRect(0,0,cineCv().width,cineCv().height)}
+ }else if(F.ph===2){ // cú đấm tay to
+  const target=B.clone().add(new V3(0,1.7,0)),start=B.clone().addScaledVector(fw,-5.5).add(new V3(0,6,0));
+  if(!F.fists.length){const m=redFist();m.scale.setScalar(5);scene.add(m);F.fists.push({m})}
+  const k=Math.min(1,F.T/.22),p=k*k;F.fists[0].m.position.lerpVectors(start,target,p);F.fists[0].m.lookAt(target);
+  F.cam.copy(B).addScaledVector(fw,3.6).addScaledVector(side,1).add(new V3(0,2.4,0));F.look.copy(B).add(new V3(0,1.7,0));
+  if(k>=1&&!F.hitDone){F.hitDone=true;F.ph=3;F.T=0}
+ }else if(F.ph===3){ // trúng: bot chết
+  if(!F.hitFx){F.hitFx=true;
+   cineFlash();G.shake=Math.max(G.shake,1.2);SFX.boom(0);SFX.heavy(0);
+   const h=t.center();ring(h,6,0xffffff,.5);burst(h,40,0xffffff,12,.22,.5,0);
+   t.heldBy=null;t.invulnT=0;t.noGore=true;kill(t,f,'👊');t.noGore=false}
+  F.cam.copy(B).addScaledVector(fw,3.6).addScaledVector(side,1).add(new V3(0,2.4,0));F.look.copy(B).add(new V3(0,1.7,0));
+  if(F.T>1.1)endFin()}
+}
+// ---------------- PHÍM P: 6 FEET UNDERGROUND (tên cũ Địa Sát: dịch chuyển loạn xạ, chui đất, trồi lên chém bay đầu)
 function startHead(f){
  if(!startFin(f))return false; // mượn khung điện ảnh của phím Z
  const F=FIN;F.type='head';F.next=0;F.fl=0;F.roll=0;f.cine=false;F.t.cine=true;flashEl().style.opacity=0;setWeapon(f,'sword');f.model.weapon.scale.setScalar(1.4);
@@ -2120,7 +2166,7 @@ function updateFighter(f,inp,dt){
   if(inp.dash&&f.dashCd<=0)dash(f,inp.mx,inp.mz);
   else if(f.state==='free'){
    if(inp.jump&&f.onGround){f.vel.y=11.5;f.onGround=false;SFX.jump()}
-   if(inp.fin&&startFin(f)){}
+   if(inp.fin&&startDC(f)){}
    else if(inp.head&&startHead(f)){}
    else if(inp.space&&startSpace(f)){}
    else if(inp.quake&&startQuake(f)){}
@@ -2305,7 +2351,7 @@ function updateHud(dt){
  $('#ultTxt').textContent=p.awakenT>0?`✨ ĐANG THỨC TỈNH ✨ ${Math.floor(p.awakenT/60)}:${String(Math.floor(p.awakenT%60)).padStart(2,'0')}`:p.ult>=100?'BẤM G ĐỂ THỨC TỈNH!':'';
  [...$('#skills').children].forEach((el,i)=>{const k=p.powers[i],cd=p.cds[k],P=POWERS[k];el.querySelector('.cd').style.height=(cd/P.cd*100)+'%';el.querySelector('.n').textContent=cd>0?Math.ceil(cd):''});
  const W=WEAPONS[p.weapon];$('#weap .am').textContent=W.type==='gun'?(p.reloadT>0?'Đang nạp đạn...':p.ammo+' / '+W.ammo):'';
- $('#kd').innerHTML=`⚔️ ${p.kills} hạ gục · 💀 ${p.deaths}<br><small>Tab: bảng điểm · Q: đổi vũ khí · Z: Thiên Phạt · P: Địa Sát · J: TON 618 · B: Huyết Quyền · C: nhân vật</small>`;
+ $('#kd').innerHTML=`⚔️ ${p.kills} hạ gục · 💀 ${p.deaths}<br><small>Tab: bảng điểm · Q: đổi vũ khí · Z: Death Counter · P: 6 Feet Underground · J: TON 618 · B: Huyết Quyền · C: nhân vật</small>`;
  if(centerT>0){centerT-=dt;if(centerT<=0)showCenter('')}
  if(p.dead)$('#center').innerHTML=`BẠN ĐÃ BỊ HẠ GỤC<small>Hồi sinh sau ${Math.ceil(p.respawnT)}...</small>`;
  const showBoard=keys.Tab||T.board;$('#board').classList.toggle('hide',!showBoard);
