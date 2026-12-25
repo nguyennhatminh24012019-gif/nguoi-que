@@ -257,14 +257,14 @@ const POWERS={
  kj_ruin:{ch:1,name:'Collateral Ruin',icon:'🔨',cd:10,desc:'Đập đất diện rộng không thể đỡ, tăng giáp khi ra đòn'},
  kj_storm:{ch:1,name:'Spiraling Storm',icon:'🛡️',cd:12,desc:'Thế phản công: bị đánh thì xoay hất văng kẻ địch và tăng giáp'},
  kj_bomb:{ch:1,name:'Stoic Bomb',icon:'💣',cd:30,desc:'Nổ cực mạnh: bot ở gần chết ngay, ở xa hơn mất máu'},
-cm_doom:{ch:1,name:'Doom Dive',icon:'☄️',cd:6,desc:'Lao tới, không chặn được; nối tối đa 3 cú, cú 3 đập xuống đất'},
-cm_crowd:{ch:1,name:'Crowd Buster',icon:'🚀',cd:10,desc:'Bắt kẻ gần rồi mang đi ~90 m; thả ra thì đánh và hất văng; hạ gục (hoặc máu dưới 30%) thì lao xa hơn'},
-cm_heel:{ch:1,name:'Hammer Heel',icon:'🔨',cd:12,desc:'Đập gót xuống, không chặn được; trúng thì Crowd Buster sẵn sàng. Giữ Space khi bấm: Crimson Whirl (đòn hai không chặn được, hướng bay theo tâm ngắm)'},
-cm_cloth:{ch:1,name:'Binding Cloth',icon:'🧣',cd:14,desc:'Vải nhắm mục tiêu: kéo đối thủ về điểm đó rồi quật về hướng ngắm, đôi khi văng xa'},
-cm_mark:{ch:1,name:"Hunter's Mark",icon:'🎯',cd:10,desc:'Đấm đánh dấu bot gần nhất (15 giây)'},
-cm_fajin:{ch:1,name:'Great Fajin',icon:'💨',cd:8,desc:'Lao thức tỉnh; giữ phím chiêu thì lao dài hơn để bắt kẻ đang chạy'},
-cm_god:{ch:1,name:'God Slayer',icon:'⚡',cd:20,desc:'Nhảy rồi đập xuống 2 lần tạo hố; đá bot đang bị Hunter\'s Mark 43% máu, rồi mở GAROU\'S MONSTER MODE bằng G'},
-cm_sky:{ch:1,name:'Sky Ripping Fist',icon:'✊',cd:17,desc:'Đấm 49.7% máu tối đa, rồi chuỗi đấm Rampage'},
+  cm_doom:{ch:1,name:'Doom Dive',icon:'☄️',cd:6,desc:'Bay ngược lên trời rồi lao xuống đất; bot gần nhất mất 50 máu'},
+  cm_crowd:{ch:1,name:'Crowd Buster',icon:'🚀',cd:10,desc:'Chạy, bắt bot gần nhất, nhảy lên rồi đập xuống 10 lần, cuối cùng ném đi'},
+  cm_heel:{ch:1,name:'Hammer Heel',icon:'🔨',cd:12,desc:'Nhảy đập gót xuống: trúng thì ném bot đi; bot còn 30% máu hoặc ít hơn thì bị đập liên tục 5 giây. Trúng thì Crowd Buster sẵn sàng'},
+  cm_cloth:{ch:1,name:'Binding Cloth',icon:'🧣',cd:14,desc:'Kéo đối thủ về, quất dây đỏ đập xuống đất cho ngã, rồi bắn bazooka vào đầu'},
+  cm_mark:{ch:1,name:"Hunter's Mark",icon:'🎯',cd:10,desc:'Đấm đánh dấu bot gần nhất (15 giây)'},
+  cm_fajin:{ch:1,name:'Great Fajin',icon:'💨',cd:8,desc:'Lao thức tỉnh; giữ phím chiêu thì lao dài hơn để bắt kẻ đang chạy'},
+  cm_god:{ch:1,name:'God Slayer',icon:'⚡',cd:20,desc:'Nhảy đập xuống 2 lần tạo hố; đá bot đang bị Hunter\'s Mark 43% máu, rồi mở MONSTER MODE bằng G'},
+  cm_sky:{ch:1,name:'Sky Ripping Fist',icon:'✊',cd:17,desc:'Đấm 49.7% máu tối đa, rồi chuỗi đấm Rampage'},
 kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Thoại, đấm liên hoàn trong ống xoáy đỏ, vỡ 4 lớp, hạ 1000 bot gần nhất'},
  kj_seasons:{ch:1,name:'Five Seasons',icon:'💠',cd:12,desc:'Không gian vỡ như kính, nổ năng lượng diện rộng'},
  kj_dropkick:{ch:1,name:'20-20-20 Dropkick',icon:'🦵',cd:6,desc:'Lao tới đá móc, kết liễu 1 mục tiêu'},
@@ -953,7 +953,7 @@ function usePower(f,key){
   case'cm_doom':castDoom(f);break;
   case'cm_crowd':{if(!castCrowd(f)){f.cds[key]=0;noTarget(f);return false}break}
   case'cm_heel':castHeel(f);break;
-  case'cm_cloth':castCloth(f);break;
+  case'cm_cloth':{if(!castCloth(f)){f.cds[key]=0;noTarget(f);return false}break}
   case'cm_mark':{const t=pickTarget(f,6);if(!t){noTarget(f);return false}markTarget(f,t);break}
   case'cm_fajin':{if(!startDash(f,26,20,.6,'💨',0)){f.cds[key]=0;return false}f.fajinT0=G.time;f.fajinHold=!!f.isPlayer;break}
   case'cm_god':godSlayer(f);break;
@@ -2391,35 +2391,50 @@ $('#psNew').onclick=()=>$('#psForm').classList.toggle('hide');
 $('#psOk').onclick=()=>{const name=($('#psName').value||'').trim();if(!name)return;const L=psLoad();L.push({name,afk:!!CFG.afk,diff:CFG.diff});localStorage.setItem(PS_KEY,JSON.stringify(L));$('#psName').value='';$('#psForm').classList.add('hide');renderPS()};
 $('#psName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#psOk').click()});
 $('#psMenu').onclick=e=>{if(e.target.id==='psMenu')closePS()};
-// ================= COSMIC MONSTER FORM
+// ================= MONSTER MODE (Cosmic Monster Form)
 function aimDir(f){const a=f.aimPoint.clone().sub(f.pos).setY(0);if(a.lengthSq()<.01)return f.fwd();return a.normalize()}
-// Doom Dive: lao tới, không chặn được; tối đa 3 cú nối, cú 3 đập xuống
-function castDoom(f){const fw=f.fwd();if(G.time<(f.doomExp||0)&&f.doomStage<3)f.doomStage++;else f.doomStage=1;f.doomExp=G.time+.9;const st=f.doomStage;
- const sp=st===1?16:st===2?10:8;f.vel.set(fw.x*sp,st===1?5:st===2?9:-18,fw.z*sp);f.onGround=false;f.slamming=st===3;f.grabPose='kick';f.state='free';SFX.dash();
- if(st===3)f.doomExp=0;
- later(st===3?.4:.18,()=>{if(f.dead)return;const d=f.fwd();for(const t of G.fighters){if(t===f||t.dead)continue;const dx=t.pos.x-f.pos.x,dz=t.pos.z-f.pos.z,dl=Math.hypot(dx,dz);if(dl>3.2||(dl>.2&&(dx*d.x+dz*d.z)/dl<.3))continue;
-  const dmg=st===1?14:st===2?18:30,kb=st===3?new V3(0,-4,0):d.clone().multiplyScalar(st===1?8:6).setY(st===1?3:10);damage(t,f,dmg,{kb,heavy:st>=2,unblockable:true,icon:'☄️',color:0x9be7ff});}
-  if(st===3){ring(f.pos,4,0x9be7ff,.4);G.shake=Math.max(G.shake,.7);SFX.boom(0)}})}
-// Crowd Buster: bắt kẻ gần rồi mang đi khoảng 90 m (3 giây); thả ra thì đánh và hất văng
-function castCrowd(f){const t=pickTarget(f,5);if(!t)return false;t.heldBy=f;t.state='hurt';t.stateT=.4;t.vel.set(0,0,0);f.crowdVic=t;f.crowdT=3;f.grabPose='carry';SFX.dash();showCenter('🚀 CROWD BUSTER',.8);return true}
-function releaseCrowd(f){const t=f.crowdVic;f.crowdVic=null;f.grabPose=null;if(!t||t.dead)return;t.heldBy=null;const fw=f.fwd();
- if(t.hp<=t.maxHp*.3){kill(t,f,'🚀');f.crowdT=1.3;ring(t.pos,5,0xffd166,.5);showCenter('KILL FINISHER<small>lao xa hơn</small>',1.2);return}
- damage(t,f,22,{kb:fw.clone().multiplyScalar(34).setY(9),heavy:true,icon:'🚀',color:0xffd166})}
-// Hammer Heel: nhảy rồi đập gót xuống (không chặn được), trúng thì Crowd Buster sẵn sàng; giữ Space: Crimson Whirl
-function castHeel(f){f.vel.y=14;f.onGround=false;f.heelT=.6;f.heelAlt=!!(f.isPlayer&&keys.Space);f.grabPose='kick';SFX.jump()}
-function heelLand(f){const t=G.fighters.filter(o=>o!==f&&!o.dead&&o.pos.distanceTo(f.pos)<5).sort((a,b)=>a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos))[0];if(!t)return;
- const aim=aimDir(f),alt=!!f.heelAlt;f.grabPose=null;ring(t.pos,3,0xffd166,.4);burst(t.center(),18,0xffffff,8,.2,.4,0);SFX.heavy(0);
- damage(t,f,28,{kb:alt?aim.clone().multiplyScalar(30).setY(6):new V3(0,4,0),heavy:true,unblockable:true,icon:'🔨',color:0xffd166});
- f.cds['cm_crowd']=0;
- if(alt){later(.25,()=>{if(t.dead||f.dead)return;damage(t,f,12,{kb:aim.clone().multiplyScalar(40).setY(6),unblockable:true,icon:'🩸',color:0xff1a1a});burst(t.center(),14,0xff1a1a,10,.2,.4,0)})}}
-// Binding Cloth: nhắm mục tiêu, kéo đối thủ về điểm đó rồi quật về hướng ngắm, đôi khi văng xa
-function castCloth(f){const t=pickTarget(f,14);const aim=aimDir(f);const P=t?t.pos.clone():f.pos.clone().addScaledVector(aim,10);
- ring(P,6,0xc77dff,.4);SFX.dash();
- later(.35,()=>{if(f.dead)return;for(const o of G.fighters){if(o===f||o.dead)continue;if(o.pos.distanceTo(P)<6){const d=new V3(P.x-o.pos.x,0,P.z-o.pos.z);if(d.lengthSq()>.01)d.normalize();damage(o,f,6,{kb:d.multiplyScalar(10).setY(2),unblockable:true,icon:'🧣',color:0xc77dff})}}});
- later(.8,()=>{if(f.dead)return;for(const o of G.fighters){if(o===f||o.dead)continue;if(o.pos.distanceTo(P)<8){const fly=Math.random()<.3;damage(o,f,9,{kb:aim.clone().multiplyScalar(fly?34:20).setY(fly?8:5),unblockable:true,icon:'🧣',color:0xc77dff})}}})}
-function markTarget(f,t){t.markedBy=f;t.markT=15;ring(t.pos,2,0xff3b3b,.6);damage(t,f,15,{icon:'🎯',color:0xff3b3b})}
-// Great Fajin: lao thức tỉnh; giữ phím chiêu thì lao dài hơn (startDash ở updateCosmic)
+function nearestFoe(f,r){let best=null,bd=r;for(const t of G.fighters){if(t===f||t.dead)continue;const d=t.pos.distanceTo(f.pos);if(d<bd){bd=d;best=t}}return best}
+// Doom Dive: bay ngược lên trời, rồi lao xuống đất; bot gần nhất mất 50 máu
+function castDoom(f){const fw=f.fwd();f.vel.set(-fw.x*4,17,-fw.z*4);f.onGround=false;f.doomPh=1;f.doomT=3;f.grabPose='kick';f.state='free';SFX.dash()}
+function doomLand(f){f.doomPh=0;f.slamming=false;f.grabPose=null;ring(f.pos,5,0x9be7ff,.4);G.shake=Math.max(G.shake,.9);SFX.boom(0);
+ const t=nearestFoe(f,10);if(t)damage(t,f,50,{kb:new V3(0,6,0),heavy:true,unblockable:true,icon:'☄️',color:0x9be7ff})}
+// Crowd Buster: chạy, bắt bot gần nhất, nhảy lên rồi đập xuống 10 lần, cuối cùng ném đi
+function castCrowd(f){const t=pickTarget(f,5);if(!t)return false;t.heldBy=f;f.crowdVic=t;f.crowdPh=1;f.crowdT=.8;f.crowdN=0;f.crowdCyc=0;f.crowdBase=f.pos.y;f.grabPose='carry';SFX.dash();showCenter('🚀 CROWD BUSTER',.9);return true}
+function crowdEnd(f,throwIt){const t=f.crowdVic;f.crowdVic=null;f.crowdPh=0;f.grabPose=null;if(!t)return;t.heldBy=null;if(t.dead||!throwIt)return;const fw=f.fwd();
+ damage(t,f,30,{kb:fw.clone().multiplyScalar(34).setY(9),heavy:true,unblockable:true,icon:'🚀',color:0xffd166})}
+function updateCrowd(f,dt){const t=f.crowdVic;
+ if(!t||t.dead||f.dead){crowdEnd(f,false);return}
+ const fw=f.fwd();
+ if(f.crowdPh===1){f.crowdT-=dt;const ox=f.pos.x,oz=f.pos.z;f.pos.x+=fw.x*14*dt;f.pos.z+=fw.z*14*dt;if(blockedAt(f.pos.x,f.pos.z,f.pos.y)){f.pos.x=ox;f.pos.z=oz}
+  if(f.crowdT<=0){f.crowdPh=2;f.crowdCyc=0}}
+ else if(f.crowdPh===2){f.crowdCyc+=dt;const u=Math.min(1,f.crowdCyc/.7);f.pos.y=f.crowdBase+24*u*(1-u);
+  if(u>=1){f.crowdN++;f.crowdCyc=0;f.pos.y=f.crowdBase;ring(f.pos,3,0xffd166,.3);burst(f.pos.clone(),12,0xffd166,8,.2,.35,0);SFX.heavy(0);G.shake=Math.max(G.shake,.35);
+   if(f.crowdN>=10){crowdEnd(f,true);return}
+   damage(t,f,6,{unblockable:true,icon:'🚀',color:0xffd166});if(t.dead){crowdEnd(f,false);return}}}
+ f.vel.set(0,0,0);f.model.root.position.copy(f.pos);
+ if(f.crowdVic){t.pos.set(f.pos.x+(f.crowdPh===1?fw.x*1.4:0),f.pos.y+1.9,f.pos.z+(f.crowdPh===1?fw.z*1.4:0));t.vel.set(0,0,0);t.model.root.position.copy(t.pos)}}
+// Hammer Heel: nhảy đập gót xuống; trúng thì ném bot đi, bot còn ≤30% máu thì bị đập liên tục 5 giây
+function castHeel(f){f.vel.y=14;f.onGround=false;f.heelT=.6;f.grabPose='kick';SFX.jump()}
+function heelLand(f){const t=nearestFoe(f,5);if(!t)return;const aim=aimDir(f);f.grabPose=null;ring(t.pos,3,0xffd166,.4);burst(t.center(),18,0xffffff,8,.2,.4,0);SFX.heavy(0);f.cds['cm_crowd']=0;
+ if(t.hp<=t.maxHp*.3){f.holdVic=t;f.holdT=5;f.holdN=0;f.holdNext=0;t.heldBy=f;f.grabPose='carry';showCenter('🔨 HAMMER HEEL<small>ĐẬP LIÊN TỤC 5 GIÂY</small>',1.6);flash(.4);G.shake=Math.max(G.shake,.9)}
+ else damage(t,f,28,{kb:aim.clone().multiplyScalar(34).setY(8),heavy:true,unblockable:true,icon:'🔨',color:0xffd166})}
+function updateHold(f,dt){const t=f.holdVic;if(!t)return;
+ if(t.dead||f.dead||f.holdT<=0){f.holdVic=null;f.grabPose=null;if(t){t.heldBy=null;if(!t.dead)damage(t,f,30,{kb:aimDir(f).multiplyScalar(34).setY(9),heavy:true,unblockable:true,icon:'🔨',color:0xffd166})}return}
+ f.holdT-=dt;f.holdNext-=dt;
+ t.pos.set(f.pos.x,f.pos.y+(f.holdN%2?.5:2.1),f.pos.z);t.vel.set(0,0,0);t.model.root.position.copy(t.pos);
+ if(f.holdNext<=0){f.holdNext=.05;f.holdN++;damage(t,f,1,{noStun:true,unblockable:true,icon:'🔨',color:0xffd166});if(f.holdN%20===0)burst(t.center(),10,0xffd166,6,.15,.3,0)}}
+// Binding Cloth: kéo đối thủ về, quất dây đỏ đập xuống đất cho ngã, rồi bắn bazooka vào đầu
+function castCloth(f){const t=pickTarget(f,14);if(!t)return false;const fw=f.fwd();const P=f.pos.clone().addScaledVector(fw,1.8);
+ ring(t.pos,2,0xff1a1a,.4);SFX.dash();
+ for(let k=1;k<=8;k++)later(k*.05,()=>{if(t.dead||f.dead)return;t.pos.lerp(P,.25);t.model.root.position.copy(t.pos)});
+ later(.5,()=>{if(f.dead||t.dead)return;for(let k=0;k<3;k++)later(k*.2,()=>{if(t.dead||f.dead)return;damage(t,f,8,{noStun:true,unblockable:true,kb:new V3(0,-5,0),icon:'🧣',color:0xff1a1a});burst(t.center(),8,0xff1a1a,8,.15,.3,0);SFX.heavy(0)})});
+ later(1.25,()=>{if(f.dead||t.dead)return;damage(t,f,15,{unblockable:true,heavy:true,kb:fw.clone().multiplyScalar(6).setY(6),icon:'🧣',color:0xff1a1a});ring(t.pos,3,0xff1a1a,.4);showCenter('💥 BAZOOKA',1.2)});
+ later(1.9,()=>{if(f.dead||t.dead)return;const H=t.center().add(new V3(0,.6,0));for(let i=0;i<14;i++){const s=f.pos.clone().add(new V3(0,1.4,0));fx({pos:s.clone().lerp(H,i/14),vel:new V3(0,0,0),color:0xffa94d,size:.3,life:.25,op:.9})}
+  SFX.boom(0);flash(.25);damage(t,f,40,{unblockable:true,heavy:true,icon:'🚀',color:0xffa94d});ring(H,2.5,0xffa94d,.4);burst(H,20,0xffa94d,10,.2,.4,0)});
+ return true}
+// Great Fajin: lao thức tỉnh; giữ phím chiêu thì lao dài hơn
 function startDash(f,spd,dmg,time,icon,extend){if(f.dashT>0&&!f.isPlayer)return false;f.dashT=time;f.dashSpd=spd;f.dashDmg=dmg;f.dashIcon=icon;f.dashExt=extend;f.dashHit=new Set();f.state='dash';f.stateT=time;SFX.dash();return true}
+function markTarget(f,t){t.markedBy=f;t.markT=15;ring(t.pos,2,0xff3b3b,.6);damage(t,f,15,{icon:'🎯',color:0xff3b3b})}
 // God Slayer: miễn sát thương khi ra chiêu, nhảy rồi đập xuống 2 lần tạo hố, đá mục tiêu đang bị Hunter's Mark 43% máu
 function godSlayer(f){f.invulnT=Math.max(f.invulnT,2.2);f.vel.y=16;f.onGround=false;f.grabPose='wind';showCenter('MY OWN TECHNIQUE',1.3);flash(.35);G.shake=Math.max(G.shake,.6);SFX.dash();
  for(const t of G.fighters){if(t===f||t.dead)continue;if(t.pos.distanceTo(f.pos)<7){t.armorT=0;t.shieldT=0}}
@@ -2429,30 +2444,30 @@ function godSlayer(f){f.invulnT=Math.max(f.invulnT,2.2);f.vel.y=16;f.onGround=fa
   const t=m||G.fighters.filter(o=>o!==f&&!o.dead&&o.pos.distanceTo(f.pos)<6).sort((a,b)=>a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos))[0];
   const rb=[0xff3b3b,0xffd166,0x52ff7a,0x48cae4,0xc77dff,0xff7ab8];
   if(t){const c=t.center();for(let k=0;k<rb.length*2;k++)fx({pos:c.clone(),vel:new V3(rand(-1,1),rand(.5,1.5),rand(-1,1)).normalize().multiplyScalar(rand(6,12)),color:rb[k%rb.length],size:.45,life:.7,add:1});
-   if(m){m.markedBy=null;m.markT=0;damage(m,f,Math.round(.43*m.maxHp),{unblockable:true,heavy:true,kb:new V3(0,18,0),icon:'⚡',color:0xffffff});f.cosmicReady=true;showCenter('G O D S L A Y E R<small>Bấm G: GAROU\'S MONSTER MODE</small>',3.5);flash(.8);G.shake=Math.max(G.shake,1.4);burst(f.center(),30,0xffffff,14,.25,.6,0)}
+   if(m){m.markedBy=null;m.markT=0;damage(m,f,Math.round(.43*m.maxHp),{unblockable:true,heavy:true,kb:new V3(0,18,0),icon:'⚡',color:0xffffff});f.cosmicReady=true;showCenter('"My own technique"<small>Bấm G: MONSTER MODE</small>',3)}
    else damage(t,f,25,{unblockable:true,heavy:true,kb:new V3(0,16,0),icon:'⚡',color:0xffffff})}
-  flash(.5);G.shake=Math.max(G.shake,1);SFX.boom(0)})}
+  flash(.8);G.shake=Math.max(G.shake,1.4);SFX.boom(0);burst(f.center(),30,0xffffff,14,.25,.6,0);showCenter('G O D S L A Y E R',1.6)})}
 // Sky Ripping Fist: 49.7% máu tối đa, rồi chuỗi đấm Rampage
 function skyFist(f,t){flash(.6);G.shake=Math.max(G.shake,1);SFX.heavy(0);showCenter('SKY RIPPING FIST<small>49.7% máu · RAMPAGE</small>',2);
  damage(t,f,Math.round(.497*t.maxHp),{unblockable:true,heavy:true,icon:'✊',color:0xffd166});
  for(let k=0;k<8;k++)later(.25+k*.18,()=>{if(f.dead||t.dead)return;damage(t,f,5,{unblockable:true,icon:'✊',color:0xffd166});burst(t.center(),8,0xffd166,8,.15,.3,0)})}
-// Cosmic Form: mở bằng G sau khi God Slayer trúng mục tiêu đang bị đánh dấu; 30 giây, x2 sát thương, hồi chiêu ngay
-function cosmicForm(f){f.cosmicReady=false;f.cosmicT=30;for(const k in f.cds)f.cds[k]=0;flash(1);G.shake=Math.max(G.shake,1.2);SFX.awaken();showCenter('🌌 GAROU\'S MONSTER MODE<small>30 giây · x2 sát thương · hồi chiêu ngay</small>',3)}
+// MONSTER MODE: mở bằng G sau khi God Slayer trúng mục tiêu đang bị đánh dấu; 30 giây, x2 sát thương, hồi chiêu ngay
+function cosmicForm(f){f.cosmicReady=false;f.cosmicT=30;for(const k in f.cds)f.cds[k]=0;flash(1);G.shake=Math.max(G.shake,1.2);SFX.awaken();showCenter('🌌 MONSTER MODE<small>30 giây · x2 sát thương · hồi chiêu ngay</small>',3)}
 function updateCosmic(dt){for(const f of G.fighters){
  if(f.markT>0){f.markT-=dt;if(f.markT<=0)f.markedBy=null}
  if(f.cosmicT>0)f.cosmicT-=dt;
  if(f.heelT>0){f.heelT-=dt;if(f.heelT<=0){f.heelT=0;heelLand(f)}}
+ if(f.doomPh===1&&f.vel.y<0){f.doomPh=2;f.slamming=true;f.vel.y=-40}
+ if(f.doomPh===2&&f.onGround)doomLand(f);
+ if(f.doomPh>0){f.doomT-=dt;if(f.doomT<=0){f.doomPh=0;f.slamming=false}}
  if(f.dashT>0&&!f.dead){
   if(f.fajinHold&&G.time-f.fajinT0>.25&&(keys.Digit1||keys.Digit2||keys.Digit3||keys.Digit4)){f.dashT=Math.max(f.dashT,.9);f.fajinHold=false}
   f.dashT-=dt;const d=f.fwd(),ox=f.pos.x,oz=f.pos.z;f.pos.x+=d.x*f.dashSpd*dt;f.pos.z+=d.z*f.dashSpd*dt;if(blockedAt(f.pos.x,f.pos.z,f.pos.y)){f.pos.x=ox;f.pos.z=oz;f.dashT=0}
   f.vel.set(0,0,0);f.model.root.position.copy(f.pos);
   for(const t of G.fighters){if(t===f||t.dead||f.dashHit.has(t))continue;if(t.pos.distanceTo(f.pos)<2.6){f.dashHit.add(t);const was=t.dead;damage(t,f,f.dashDmg,{kb:d.clone().multiplyScalar(30).setY(8),heavy:true,unblockable:true,icon:f.dashIcon,color:0xffd166});if(!was&&t.dead&&f.dashExt)f.dashT+=f.dashExt}}
   if(f.dashT<=0){f.dashT=0;f.state='free';f.stateT=0}}
- if(f.crowdT>0&&!f.dead){
-  f.crowdT-=dt;const fw=f.fwd(),ox=f.pos.x,oz=f.pos.z;f.pos.x+=fw.x*30*dt;f.pos.z+=fw.z*30*dt;if(blockedAt(f.pos.x,f.pos.z,f.pos.y)){f.pos.x=ox;f.pos.z=oz;f.crowdT=0}
-  const t=f.crowdVic;if(t&&!t.dead){t.pos.set(f.pos.x+fw.x*1.5,f.pos.y,f.pos.z+fw.z*1.5);t.vel.set(0,0,0);t.model.root.position.copy(t.pos)}else f.crowdVic=null;
-  f.vel.set(0,0,0);f.model.root.position.copy(f.pos);
-  if(f.crowdT<=0){f.crowdT=0;releaseCrowd(f)}}
+ if(f.crowdVic)updateCrowd(f,dt);
+ if(f.holdVic)updateHold(f,dt);
 }}
 const charOpen=()=>!$('#charSel').classList.contains('hide');
 function updateCharBtn(){const C=CHARS[CFG.char]||CHARS.custom;$('#charBtn').textContent=`👤 ${C.icon} ${C.name}${isTouch?'':' (C)'}`;$('#charBtn').classList.toggle('hide',!['play','lobby','charsel'].includes(G.state))}
