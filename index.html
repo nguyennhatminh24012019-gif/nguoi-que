@@ -265,6 +265,10 @@ const POWERS={
   cm_fajin:{ch:1,name:'Great Fajin',icon:'💨',cd:8,desc:'Lao thức tỉnh; giữ phím chiêu thì lao dài hơn để bắt kẻ đang chạy'},
   cm_god:{ch:1,name:'God Slayer',icon:'⚡',cd:20,desc:'Nhảy đập xuống 2 lần tạo hố; đá bot đang bị Hunter\'s Mark 43% máu, rồi mở MONSTER MODE bằng G'},
   cm_sky:{ch:1,name:'Sky Ripping Fist',icon:'✊',cd:17,desc:'Đấm 49.7% máu tối đa, rồi chuỗi đấm Rampage'},
+olo_dust:{ch:1,name:'Oloier',icon:'💨',cd:10,desc:'Biến mục tiêu trước mặt thành bụi'},
+olo_snipe:{ch:1,name:'Jumping Kill',icon:'🎯',cd:14,desc:'Nhảy lên, ngắm bằng chuột rồi bắn sniper: hạ mục tiêu và 2 bot gần bạn nhất'},
+olo_domain:{ch:1,name:'Domain Jumpstyle',icon:'☄️',cd:12,desc:'Nhảy rồi đập chân xuống, thiên thạch rơi trúng bot gần nhất'},
+olo_betray:{ch:1,name:'Total Betrayer',icon:'☢️',cd:25,desc:'Nắm tay bot gần nhất, bot đi trước, bấm nút đỏ: bom nguyên tử rơi xuống nó'},
 kj_flex:{ch:1,name:'Unlimited Flex Works',icon:'🧱',cd:20,desc:'Thoại, đấm liên hoàn trong ống xoáy đỏ, vỡ 4 lớp, hạ 1000 bot gần nhất'},
  kj_seasons:{ch:1,name:'Five Seasons',icon:'💠',cd:12,desc:'Không gian vỡ như kính, nổ năng lượng diện rộng'},
  kj_dropkick:{ch:1,name:'20-20-20 Dropkick',icon:'🦵',cd:6,desc:'Lao tới đá móc, kết liễu 1 mục tiêu'},
@@ -280,12 +284,13 @@ const CHARS={
  eclipse:{name:'Eclipse Animations',icon:'🌑',desc:'Ninja bóng tối, nhanh như chớp',moves:['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']},
  kj:{name:'KJ',icon:'💢',desc:'4 chiêu võ thường; thức tỉnh (G) đổi sang 4 tuyệt chiêu',moves:['kj_ravage','kj_sweep','kj_ruin','kj_storm'],awk:['kj_bomb','kj_flex','kj_seasons','kj_dropkick'],unlock:100},
  cosmic:{name:'Cosmic Monster Form',icon:'👾',desc:'Dạng quái vật vũ trụ: 4 chiêu thường (Doom Dive, Crowd Buster, Hammer Heel, Binding Cloth); thức tỉnh (G) đổi sang Hunter\'s Mark, Great Fajin, God Slayer, Sky Ripping Fist',moves:['cm_doom','cm_crowd','cm_heel','cm_cloth'],awk:['cm_mark','cm_fajin','cm_god','cm_sky']},
+ olo:{name:'Olo Emjistfriskl',icon:'🔥',desc:'Chạm bóng đèn xanh đầu trận để biến hình. Chiêu: Oloier · Jumping Kill · Domain Jumpstyle · Total Betrayer',moves:['olo_dust','olo_snipe','olo_domain','olo_betray'],bulb:true},
  dark:{name:'The Eternal Lord',icon:'👑',desc:'Chiêu cuối huỷ diệt: bom thiên thạch, hố đen, fling, AK trên trời',moves:['dark_meteor','dark_say','dark_fling','dark_grab'],unlock:2}
 };
 const CKEYS=Object.keys(CHARS);
 const ECL_MOVES=['ecl_blink','ecl_shuriken','ecl_slash','ecl_eclipse']; // bot dùng bộ chiêu ninja thường, không dùng chiêu huỷ diệt
 const totalKills=()=>+(localStorage.getItem('nqdt_kills')||0);
-const charUnlocked=k=>!CHARS[k].unlock||totalKills()>=CHARS[k].unlock;
+const charUnlocked=k=>CHARS[k].bulb?oloOwned():(!CHARS[k].unlock||totalKills()>=CHARS[k].unlock);
 const COLORS=['#e63946','#f4a261','#ffd166','#06d6a0','#118ab2','#3a86ff','#8338ec','#ff006e','#222222','#f1f1f1','#8d5524','#7cb518'];
 const BOTNAMES=['Tèo','Bé Na','Cú Mèo','Chuột Chũi','Gà Rán','Bánh Bao','Sấm Sét','Cá Mập','Bún Bò','Hổ Báo','Nhím Con','Mít Ướt','Khoai Lang','Rồng Lửa','Ốc Sên','Bom Tấn','Xoài Xanh','Cáo Già'];
 const PLAYER_HP=10000;
@@ -950,6 +955,10 @@ function usePower(f,key){
    for(let k=0;k<7;k++)later(.35+k*.5,()=>{if(f.dead)return;ring(f.pos,9,0x9d4edd,.35);for(const t of G.fighters){if(t===f||t.dead||t.pos.distanceTo(f.pos)>9.5)continue;const c=t.center(),r=new V3(rand(-1,1),rand(-.5,.5),rand(-1,1)).normalize().multiplyScalar(1.4);beam(c.clone().add(r),c.clone().sub(r),0xe0aaff,.2,.1)}
     aoe(f,f.center(),9.5,k===6?14:6,k===6?16:2,k===6?9:2,k===6,'🌑',[f],{unblockable:true,color:0x9d4edd})});break}
   // ================= KJ
+  case'olo_dust':{const t=pickTarget(f,14);if(!t){noTarget(f);return false}castIt();oloDust(f,t);break}
+  case'olo_snipe':{const t=pickTarget(f,80);if(!t){noTarget(f);return false}castIt();oloSnipe(f,t);break}
+  case'olo_domain':oloDomain(f);break;
+  case'olo_betray':{const t=nearestFoe(f,10);if(!t){noTarget(f);return false}castIt();oloBetray(f,t);break}
   case'cm_doom':castDoom(f);break;
   case'cm_crowd':{if(!castCrowd(f)){f.cds[key]=0;noTarget(f);return false}break}
   case'cm_heel':castHeel(f);break;
@@ -1213,7 +1222,7 @@ function endFin(){if(!FIN)return;const F=FIN,{f,t}=F;FIN=null;
  if(!f.dead&&f.state==='cast'){f.state='free';f.stateT=0}f.finReady=G.time+1.5}
 function finPlace(o,x,y,z){o.pos.set(x,y,z);o.vel.set(0,0,0);o.onGround=false;o.airPeak=y;o.slamming=false;o.model.root.position.copy(o.pos);o.model.root.rotation.y=o.yaw}
 function updateFin(dt){
- if(!FIN)return;if(FIN.type==='dc'){updateDC(dt);return}if(FIN.type==='head'){updateHead(dt);return}if(FIN.type==='space'){updateSpace(dt);return}if(FIN.type==='quake'){updateQuake(dt);return}if(FIN.type==='kbomb'){updateSB(dt);return}if(FIN.type==='kflex'){updateKF(dt);return}if(FIN.type==='kja'){updateKJA(dt);return}if(FIN.type==='dk'){updateDK(dt);return}
+ if(!FIN)return;if(FIN.type==='olo'){updateOloCine(dt);return}if(FIN.type==='dc'){updateDC(dt);return}if(FIN.type==='head'){updateHead(dt);return}if(FIN.type==='space'){updateSpace(dt);return}if(FIN.type==='quake'){updateQuake(dt);return}if(FIN.type==='kbomb'){updateSB(dt);return}if(FIN.type==='kflex'){updateKF(dt);return}if(FIN.type==='kja'){updateKJA(dt);return}if(FIN.type==='dk'){updateDK(dt);return}
  const F=FIN,f=F.f,t=F.t,B=F.base;F.T+=dt;
  if(f.dead||(t.dead&&F.ph<4)){endFin();return}
  F.fl=Math.max(0,(F.fl||0)-dt*3);flashEl().style.opacity=F.fl;
@@ -2399,7 +2408,7 @@ function startGame(){
  if(CFG.afk||PRIV){const a=new Fighter({name:'Bot AFK',color:'#ffffff',weapon:'fists',powers:[]});a.afk=true;a.char='custom';a.maxHp=a.hp=1000;G.fighters.push(a)}
  for(const f of G.fighters){f.pos.copy(spawnPoint());f.yaw=Math.atan2(-f.pos.x,-f.pos.z)}
  if(CFG.afk||PRIV){AFK_SPAWN=player.pos.clone();const a=G.fighters.find(f=>f.afk);if(a)a.pos.set(AFK_SPAWN.x+3,groundAt(AFK_SPAWN.x+3,AFK_SPAWN.z,0),AFK_SPAWN.z)}
- camYaw=player.yaw;camPitch=.25;
+ placeBulb();camYaw=player.yaw;camPitch=.25;
  if(SIGN)SIGN.t=0;if(player.char==='kj')kjSign();
  $('#lobby').classList.add('hide');$('#hud').classList.remove('hide');updateCharBtn();if(isTouch)$('#touch').classList.remove('hide');
  buildSkillHud();buildWeaponHud();
@@ -2408,7 +2417,7 @@ function startGame(){
  G.state='play';showCenter(DIFF[G.diff].nm?'😈 ÁC MỘNG 😈<small>100 bot cực mạnh đang săn bạn</small>':'CHIẾN THÔI!<small>100 bot đang chờ bạn</small>',2.5);
  if(!isTouch)lockPtr();
 }
-function toLobby(){PRIV=false;
+function toLobby(){PRIV=false;if(G.bulb){scene.remove(G.bulb);G.bulb=null}
  audioHold=false;if(AC&&AC.state==='suspended')AC.resume();
  for(const f of G.fighters)f.dispose();G.fighters=[];player=null;
  for(const p of G.projs)scene.remove(p.mesh);G.projs=[];for(const v of G.vortices)scene.remove(v.g);G.vortices=[];
@@ -2515,6 +2524,53 @@ function updateCosmic(dt){for(const f of G.fighters){
  if(f.crowdVic)updateCrowd(f,dt);
  if(f.holdVic)updateHold(f,dt);
 }}
+// ================= OLO EMJISTFRISKL (mở bằng bóng đèn xanh ở đầu trận)
+function oloOwned(){return localStorage.getItem('nqdt_olo')==='1'}
+function oloDust(f,t){const c=t.center();for(let k=0;k<50;k++)fx({pos:c.clone().add(new V3(rand(-.5,.5),rand(-.2,1.6),rand(-.5,.5))),vel:new V3(rand(-1.5,1.5),rand(.3,2),rand(-1.5,1.5)),color:k%2?0x9a9a9a:0xc8c8c8,size:rand(.2,.5),life:rand(.9,1.6),op:.8});
+ ring(c,3,0xc8c8c8,.4);SFX.dash();kill(t,f,'💨')}
+// Jumping Kill: nhảy lên, bắn sniper vào mục tiêu đã ngắm, rồi hạ 2 bot gần bạn nhất
+function oloSnipe(f,t){const from=handPos(f);f.vel.y=7;f.onGround=false;f.grabPose='throw';SFX.zap();
+ beam(from,t.center(),0xffffaa,.35,.05);flash(.15);kill(t,f,'🎯');
+ const others=G.fighters.filter(o=>o!==f&&o!==t&&!o.dead).sort((a,b)=>a.pos.distanceTo(f.pos)-b.pos.distanceTo(f.pos)).slice(0,2);
+ others.forEach((o,i)=>later(.15*(i+1),()=>{if(f.dead||o.dead)return;beam(from,o.center(),0xffffaa,.3,.05);SFX.zap();kill(o,f,'🎯')}));
+ later(.5,()=>{if(f.grabPose==='throw')f.grabPose=null})}
+// Domain Jumpstyle: nhảy rồi đập chân xuống; thiên thạch rơi trúng bot gần nhất
+function oloDomain(f){const t=nearestFoe(f,30);const P0=t?t.pos.clone():f.aimPoint.clone();
+ f.vel.y=15;f.onGround=false;f.grabPose='kick';SFX.jump();
+ later(.95,()=>{if(f.dead)return;const tgt=t&&!t.dead?t.pos.clone():P0;
+  beam(tgt.clone().add(new V3(0,40,0)),tgt.clone().add(new V3(0,.5,0)),0xff8a3d,.5,.3);ring(tgt,2,0xff8a3d,.4);
+  later(.55,()=>{if(f.dead)return;ring(tgt,6,0xffd166,.5);burst(tgt.clone(),40,0xff8a3d,12,.3,.6,0);G.shake=Math.max(G.shake,1);SFX.boom(0);
+   aoe(f,tgt,6,70,16,10,true,'☄️',[f],{unblockable:true,color:0xff8a3d})});
+  f.grabPose=null})}
+// Total Betrayer: nắm tay bot gần nhất, bot đi trước, bấm nút đỏ: bom nguyên tử rơi xuống nó
+function oloBetray(f,t){const fw=f.fwd();t.frozenT=2.6;t.heldBy=null;t.state='free';t.vel.set(0,0,0);showCenter('🤝 TOTAL BETRAYER',1.2);
+ const tick=()=>{if(f.dead||t.dead)return;t.pos.set(f.pos.x+fw.x*2.2,f.pos.y,f.pos.z+fw.z*2.2);t.vel.set(0,0,0);t.model.root.position.copy(t.pos)};
+ for(let k=0;k<=20;k++)later(k*.1,tick);
+ later(2.2,()=>{if(f.dead||t.dead)return;showCenter('🔴 NHẤN NÚT ĐỎ!',1.2);flash(.4);SFX.zap();dropNuke(f,t,0)})}
+// Bóng đèn xanh đặt cạnh điểm spawn của người chơi
+function placeBulb(){if(G.bulb){scene.remove(G.bulb);G.bulb=null}
+ const fw=player.fwd(),side=new V3(fw.z,0,-fw.x);const x=player.pos.x+side.x*2.2,z=player.pos.z+side.z*2.2;
+ const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(.32,20,14),new THREE.MeshBasicMaterial({color:0x3aa0ff})));
+ g.add(new THREE.PointLight(0x3aa0ff,2.2,9));
+ G.bulbY=groundAt(x,z,player.pos.y)+1.1;g.position.set(x,G.bulbY,z);scene.add(g);G.bulb=g}
+function updateBulb(dt){if(!G.bulb||G.state!=='play'||FIN)return;G.bulb.position.y=G.bulbY+Math.sin(G.time*3)*.15;G.bulb.rotation.y+=dt*2;
+ if(player&&!player.dead&&player.char!=='olo'&&G.bulb.position.distanceTo(player.pos)<2.4)startOlo(player)}
+function startOlo(f){if(!startFin(f,G.bulb.position))return false;const F=FIN;F.type='olo';F.start=f.pos.clone();F.target=G.bulb.position.clone();F.fl=0;F.roll=0;f.model.weapon.visible=false;return true}
+// Hoạt cảnh: đi bộ, tay có lửa, bóng đèn bị hút vào người, rồi biến thành Olo
+function updateOloCine(dt){const F=FIN,f=F.f;F.T+=dt;
+ if(f.dead){endFin();return}
+ const fw=f.fwd(),h=handPos(f);
+ F.cam.copy(f.pos).addScaledVector(fw,-3.2).add(new V3(0,2.1,0));F.look.copy(f.pos).add(new V3(0,1.3,0));
+ if(F.T<2){const k=Math.min(1,F.T/2),P=F.start.clone().lerp(F.target,.55*k);
+  finPlace(f,P.x,F.start.y,P.z);f.yaw=Math.atan2(F.target.x-P.x,F.target.z-P.z);f.grabPose='walk';
+  for(let i=0;i<2;i++)fx({pos:h.clone(),vel:new V3(rand(-.6,.6),rand(.6,1.8),rand(-.6,.6)),color:i?0xffd166:0xff6a1a,size:.28,life:.35,add:1,op:.9});
+ }else if(F.T<2.7){f.grabPose='wind';G.bulb.position.lerp(h,.3);G.bulb.scale.multiplyScalar(.85);
+  if(!F.flashed){F.flashed=true;cineFlash();SFX.awaken()}
+ }else{
+  if(!F.done){F.done=true;applyChar(f,'olo');G.bulb.visible=false;localStorage.setItem('nqdt_olo','1');
+   showCenter('🔥 OLO EMJISTFRISKL<small>Chọn nhân vật Olo ở sảnh để dùng 4 chiêu mới</small>',3);burst(f.center(),40,0x3aa0ff,10,.2,.5,0)}
+  if(F.T>3.2)endFin()}
+}
 const charOpen=()=>!$('#charSel').classList.contains('hide');
 function updateCharBtn(){const C=CHARS[CFG.char]||CHARS.custom;$('#charBtn').textContent=`👤 ${C.icon} ${C.name}${isTouch?'':' (C)'}`;$('#charBtn').classList.toggle('hide',!['play','lobby','charsel'].includes(G.state))}
 function buildCharSel(){const g=$('#charGrid');g.innerHTML='';const n=totalKills();
@@ -2594,7 +2650,7 @@ function playStep(dt){
   for(const f of G.fighters)updateFighter(f,f.isPlayer?pin:botInput(f,dt),dt);
   updateCosmic(dt);
   for(const f of G.fighters){if(!f.isPlayer&&!f.dead&&f.onGround&&f.state==='free'&&f.flipT==null&&Math.random()<dt*.03){f.vel.y=12.5;f.onGround=false;f.flipT=0;f.model.root.rotation.order='YXZ'}}
-  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
+  updateTimers(dt);updateProjs(dt);updateVortices(dt);updateMountain(dt);updateNukes(dt);updateBlackhole(dt);updateAK(dt);updateGrab(dt);updateFin(dt);updateBulb(dt);updateFlood(dt);updateSky(dt);updateKJSign(dt);updateFx(dt);updateDoors(dt);updateSpawnArea(player.pos,dt);
   for(const p of PADS)p.m.material.emissiveIntensity=.5+Math.sin(G.time*4)*.3;
   G.shake=Math.max(0,G.shake-dt*1.8);
   updateCamera(0);updateHud(dt);
